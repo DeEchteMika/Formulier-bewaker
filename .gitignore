@@ -25,3 +25,6 @@ build/
 .idea/
 Thumbs.db
 .DS_Store
+
+# Werkafspraken voor Claude (alleen lokaal)
+CLAUDE.md
