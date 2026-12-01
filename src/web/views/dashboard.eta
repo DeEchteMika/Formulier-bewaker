@@ -1,0 +1,50 @@
+<% layout("./layout") %>
+<div class="page-head">
+  <h1>Sites</h1>
+  <a class="button primary" href="/sites/new">+ Site toevoegen</a>
+</div>
+
+<% if (it.notice) { %>
+<p class="notice" role="status"><%= it.notice %></p>
+<% } %>
+
+<% if (it.sites.length === 0) { %>
+<div class="empty">
+  <p><strong>Nog geen sites.</strong></p>
+  <p>Voeg je eerste site toe. Een domeinnaam is genoeg; de tool zoekt standaard op <code>/contact/</code>.</p>
+  <a class="button primary" href="/sites/new">+ Site toevoegen</a>
+</div>
+<% } else { %>
+<div class="table-wrap">
+  <table class="sites">
+    <thead>
+      <tr>
+        <th scope="col">Site</th>
+        <th scope="col">Formulier</th>
+        <th scope="col">Planning</th>
+        <th scope="col">Status</th>
+        <th scope="col"><span class="visually-hidden">Acties</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% it.sites.forEach(function (site) { %>
+      <tr class="<%= site.enabled ? '' : 'is-disabled' %>">
+        <td class="domain"><a href="/sites/<%= site.id %>/edit"><%= site.domain %></a></td>
+        <td>
+          <a href="<%= site.formUrl %>" target="_blank" rel="noopener"><%= site.formLabel %></a>
+          <% if (site.form_url) { %><span class="tag">afwijkend</span><% } %>
+        </td>
+        <td><%= site.scheduleLabel %></td>
+        <td><span class="status <%= site.enabled ? 'on' : 'off' %>"><%= site.enabled ? 'Actief' : 'Uit' %></span></td>
+        <td class="actions">
+          <a href="/sites/<%= site.id %>/edit">Wijzigen</a>
+          <form method="post" action="/sites/<%= site.id %>/toggle">
+            <button type="submit" class="link"><%= site.enabled ? 'Uitschakelen' : 'Inschakelen' %></button>
+          </form>
+        </td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } %>

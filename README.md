@@ -44,7 +44,18 @@ _De installatie wordt aangevuld zodra de browser (Playwright) en de webinterface
 
 ## Gebruik
 
-_Volgt._
+Start de tool met `npm start` en open **http://localhost:3000** in je browser. Het dashboard is alleen vanaf deze computer te bereiken.
+
+**Site toevoegen:** klik op **+ Site toevoegen** en vul de domeinnaam in. Dat is genoeg: de tool zoekt standaard op `[domein]/contact/`. Optioneel:
+
+| Instelling | Uitleg |
+|---|---|
+| Afwijkende formulier-URL | Als het formulier niet op `/contact/` staat. Een volledige URL of een pad (`/offerte/`). |
+| Testmoment | Een willekeurig moment binnen een tijdvak (standaard 09:00–17:00) of een vast tijdstip. |
+| Frequentie | Alleen werkdagen (standaard) of dagelijks. Nooit vaker dan één keer per dag. |
+| Actief | Uitvinken = de site wordt niet meer getest. De historie blijft bewaard. |
+
+**Wijzigen of uitschakelen:** via **Wijzigen** of **Uitschakelen** in het overzicht.
 
 ## Instellingen
 

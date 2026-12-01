@@ -1,0 +1,4 @@
+<% layout("./layout") %>
+<h1>Niet gevonden</h1>
+<p>Deze pagina of site bestaat niet (meer).</p>
+<p><a href="/">← Terug naar overzicht</a></p>

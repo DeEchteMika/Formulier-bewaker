@@ -10,7 +10,7 @@ Status: ⬜ open · 🔄 bezig · ✅ klaar
 | 1 | Keuzes maken en onderbouwen (`docs/keuzes.md`) | ✅ |
 | 2 | Testomgeving: 3 staging-sites met Gravity Forms + testmailbox | 🔄 |
 | 3 | Basis: projectopzet, opslag, instellingen via `.env` | ✅ |
-| 4 | Interface: sites toevoegen, wijzigen, uitschakelen | ⬜ |
+| 4 | Interface: sites toevoegen, wijzigen, uitschakelen | 🔄 gebouwd, wacht op test |
 | 5 | Formulier vinden: standaard `/contact/`, afwijkende URL, Gravity Forms herkennen, duidelijke melding bij onbekend formulier | ⬜ |
 | 6 | Formulier invullen en versturen met testgegevens en testcode | ⬜ |
 | 7 | Mailbox controleren (binnen 15 minuten) | ⬜ |
