@@ -1,0 +1,20 @@
+<% layout("./layout") %>
+<p class="back"><a href="/sites/<%= it.site.id %>">← Terug</a></p>
+<h1><%= it.site.domain %> verwijderen</h1>
+
+<section class="panel danger-zone">
+  <p><strong>Weet je zeker dat je <%= it.site.domain %> wilt verwijderen?</strong></p>
+  <p>
+    De site verdwijnt uit het overzicht, samen met
+    <% if (it.testRunCount === 1) { %>1 testresultaat<% } else { %><%= it.testRunCount %> testresultaten<% } %>
+    en alle screenshots. Dit kan niet ongedaan worden gemaakt.
+  </p>
+  <p class="muted">Wil je de historie bewaren maar niet meer testen? Kies dan <strong>Uitschakelen</strong> in het overzicht.</p>
+
+  <div class="form-actions">
+    <form method="post" action="/sites/<%= it.site.id %>/delete">
+      <button type="submit" class="button danger">Ja, verwijderen</button>
+    </form>
+    <a href="/sites/<%= it.site.id %>" class="button">Annuleren</a>
+  </div>
+</section>

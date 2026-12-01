@@ -52,10 +52,12 @@ Start de tool met `npm start` en open **http://localhost:3000** in je browser. H
 |---|---|
 | Afwijkende formulier-URL | Als het formulier niet op `/contact/` staat. Een volledige URL of een pad (`/offerte/`). |
 | Testmoment | Een willekeurig moment binnen een tijdvak (standaard 09:00–17:00) of een vast tijdstip. |
-| Frequentie | Alleen werkdagen (standaard) of dagelijks. Nooit vaker dan één keer per dag. |
+| Frequentie | Alleen werkdagen (standaard), dagelijks, of alleen handmatig (geen planning). Nooit vaker dan één keer per dag. |
 | Actief | Uitvinken = de site wordt niet meer getest. De historie blijft bewaard. |
 
 **Wijzigen of uitschakelen:** via **Wijzigen** of **Uitschakelen** in het overzicht.
+
+**Verwijderen:** via **Verwijderen** op de sitepagina. Na bevestiging verdwijnen de site, alle testresultaten en screenshots. Wil je de historie bewaren, kies dan **Uitschakelen**.
 
 ### Formuliercontrole
 

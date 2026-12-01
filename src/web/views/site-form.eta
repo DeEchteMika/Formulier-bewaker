@@ -29,6 +29,24 @@
     <p class="hint">Leeg laten = de tool zoekt op <code>[domein]/contact/</code>. Een pad zoals <code>/offerte/</code> mag ook.</p>
   </div>
 
+  <fieldset class="field">
+    <legend>Frequentie</legend>
+    <label class="choice">
+      <input type="radio" name="frequency" value="weekdays" <%= v.frequency === "weekdays" ? "checked" : "" %>>
+      Alleen werkdagen (ma–vr)
+    </label>
+    <label class="choice">
+      <input type="radio" name="frequency" value="daily" <%= v.frequency === "daily" ? "checked" : "" %>>
+      Dagelijks
+    </label>
+    <label class="choice">
+      <input type="radio" name="frequency" value="manual" <%= v.frequency === "manual" ? "checked" : "" %>>
+      Alleen handmatig (geen planning)
+    </label>
+    <% if (e.frequency) { %><p class="field-error"><%= e.frequency %></p><% } %>
+    <p class="hint">Een formulier wordt nooit vaker dan één keer per dag getest.</p>
+  </fieldset>
+
   <fieldset class="field schedule">
     <legend>Testmoment</legend>
     <label class="choice">
@@ -54,20 +72,6 @@
       <% if (e.fixed_time) { %><p class="field-error" id="fixed_time-error"><%= e.fixed_time %></p><% } %>
     </div>
     <% if (e.schedule_type) { %><p class="field-error"><%= e.schedule_type %></p><% } %>
-  </fieldset>
-
-  <fieldset class="field">
-    <legend>Frequentie</legend>
-    <label class="choice">
-      <input type="radio" name="frequency" value="weekdays" <%= v.frequency === "weekdays" ? "checked" : "" %>>
-      Alleen werkdagen (ma–vr)
-    </label>
-    <label class="choice">
-      <input type="radio" name="frequency" value="daily" <%= v.frequency === "daily" ? "checked" : "" %>>
-      Dagelijks
-    </label>
-    <% if (e.frequency) { %><p class="field-error"><%= e.frequency %></p><% } %>
-    <p class="hint">Een formulier wordt nooit vaker dan één keer per dag getest.</p>
   </fieldset>
 
   <div class="field">

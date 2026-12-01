@@ -105,6 +105,23 @@ describe("parseSiteForm", () => {
     }
   });
 
+  it("alleen handmatig: testmoment is niet verplicht", () => {
+    const result = parseSiteForm(
+      form({ domain: "voorbeeld.nl", frequency: "manual", schedule_type: "", window_start: "", window_end: "" }),
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      value: { frequency: "manual", scheduleType: "window", windowStart: "09:00", windowEnd: "17:00" },
+    });
+  });
+
+  it("alleen handmatig: bewaart een geldig tijdstip voor later", () => {
+    const result = parseSiteForm(
+      form({ domain: "voorbeeld.nl", frequency: "manual", schedule_type: "fixed", fixed_time: "08:30" }),
+    );
+    expect(result.ok && result.value.fixedTime).toBe("08:30");
+  });
+
   it("een niet-aangevinkt vakje betekent uitgeschakeld", () => {
     const result = parseSiteForm(form({ domain: "voorbeeld.nl", enabled: "" }));
     expect(result.ok && result.value.enabled).toBe(false);

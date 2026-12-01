@@ -3,7 +3,8 @@
 import type { CheckDetails, CheckStatus } from "../forms/check.ts";
 
 export type ScheduleType = "fixed" | "window";
-export type Frequency = "daily" | "weekdays";
+/** 'manual' = geen planning, alleen testen via de knop "Nu testen". */
+export type Frequency = "daily" | "weekdays" | "manual";
 /** Status van de formuliercontrole: de uitkomst, of 'running' (bezig) / 'error' (controle zelf mislukt). */
 export type SiteCheckStatus = CheckStatus | "running" | "error";
 
@@ -87,6 +88,7 @@ export function formUrlLabel(site: Pick<Site, "domain" | "form_url">): string {
 export function scheduleLabel(
   site: Pick<Site, "schedule_type" | "fixed_time" | "window_start" | "window_end" | "frequency">,
 ): string {
+  if (site.frequency === "manual") return "Alleen handmatig";
   const frequency = site.frequency === "daily" ? "Dagelijks" : "Werkdagen";
   return site.schedule_type === "fixed"
     ? `${frequency} om ${site.fixed_time}`

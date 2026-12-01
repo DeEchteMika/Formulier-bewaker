@@ -1,7 +1,10 @@
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import type { FastifyInstance } from "fastify";
 import { beforeEach, describe, expect, it } from "vitest";
 import { type Db, openDatabase } from "../src/db/database.ts";
-import { getSite, listSites } from "../src/sites/repository.ts";
+import { getSite, listSites, saveCheckResult } from "../src/sites/repository.ts";
 import { buildServer } from "../src/web/server.ts";
 
 let db: Db;
@@ -88,6 +91,38 @@ describe("webinterface", () => {
     expect(getSite(db, site!.id)?.enabled).toBe(0);
     await post(`/sites/${site!.id}/toggle`, {});
     expect(getSite(db, site!.id)?.enabled).toBe(1);
+  });
+
+  it("slaat 'alleen handmatig' op en toont het op het dashboard", async () => {
+    await post("/sites", { ...minimal, frequency: "manual" });
+    expect(listSites(db)[0]?.frequency).toBe("manual");
+    expect((await app.inject("/")).body).toContain("Alleen handmatig");
+  });
+
+  it("verwijdert een site pas na bevestiging, met testresultaten en screenshots", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "formulier-bewaker-test-"));
+    const appWithShots = await buildServer(db, { screenshotDir: dir });
+    await post("/sites", minimal);
+    const [site] = listSites(db);
+    writeFileSync(path.join(dir, "site-1-1.jpg"), "x");
+    saveCheckResult(db, site!.id, { status: "no_form", message: "-", details: null, screenshot: "site-1-1.jpg" });
+    db.prepare("INSERT INTO test_runs (site_id, test_code, form_url, started_at) VALUES (?, 'T', 'u', 'nu')").run(site!.id);
+
+    const confirm = await appWithShots.inject(`/sites/${site!.id}/delete`);
+    expect(confirm.statusCode).toBe(200);
+    expect(confirm.body).toContain("Weet je zeker dat je voorbeeld.nl wilt verwijderen?");
+    expect(confirm.body).toContain("1 testresultaat");
+    expect(listSites(db)).toHaveLength(1); // de bevestigingspagina verwijdert nog niets
+
+    const response = await appWithShots.inject({ method: "POST", url: `/sites/${site!.id}/delete` });
+    expect(response.statusCode).toBe(303);
+    expect(listSites(db)).toHaveLength(0);
+    expect((db.prepare("SELECT COUNT(*) AS n FROM test_runs").get() as { n: number }).n).toBe(0);
+    expect(existsSync(path.join(dir, "site-1-1.jpg"))).toBe(false);
+
+    const dashboard = await appWithShots.inject(response.headers.location as string);
+    expect(dashboard.body).toContain("De site en zijn testresultaten zijn verwijderd.");
+    rmSync(dir, { recursive: true, force: true });
   });
 
   it("escapet HTML in invoer", async () => {

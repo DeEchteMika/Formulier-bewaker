@@ -38,6 +38,12 @@ export function createSiteChecker(
       const browser = await browserProvider();
       const result = await checkForm(browser, url, path.join(screenshotDir, screenshot));
 
+      // Site verwijderd tijdens de controle: niets opslaan, screenshot opruimen.
+      if (!getSite(db, site.id)) {
+        rmSync(path.join(screenshotDir, screenshot), { force: true });
+        return;
+      }
+
       // Alleen de laatste screenshot per site bewaren.
       if (site.check_screenshot) rmSync(path.join(screenshotDir, site.check_screenshot), { force: true });
 

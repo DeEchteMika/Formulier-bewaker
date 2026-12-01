@@ -113,6 +113,28 @@ export function listUncheckedSiteIds(db: Db): number[] {
   );
 }
 
+/** Aantal opgeslagen testresultaten van een site. */
+export function countTestRuns(db: Db, id: number): number {
+  return (db.prepare("SELECT COUNT(*) AS n FROM test_runs WHERE site_id = ?").get(id) as { n: number }).n;
+}
+
+/** Bestandsnamen van alle screenshots die bij een site horen (controle en tests). */
+export function screenshotsOfSite(db: Db, id: number): string[] {
+  const rows = db
+    .prepare(
+      `SELECT check_screenshot AS file FROM sites WHERE id = ? AND check_screenshot IS NOT NULL
+       UNION
+       SELECT screenshot_path FROM test_runs WHERE site_id = ? AND screenshot_path IS NOT NULL`,
+    )
+    .all(id, id) as { file: string }[];
+  return rows.map((row) => row.file);
+}
+
+/** Verwijdert een site met al zijn testresultaten. Geeft false als de site niet bestaat. */
+export function deleteSite(db: Db, id: number): boolean {
+  return db.prepare("DELETE FROM sites WHERE id = ?").run(id).changes > 0;
+}
+
 /** Zet een site aan of uit. De testhistorie blijft bewaard. Geeft false als de site niet bestaat. */
 export function setSiteEnabled(db: Db, id: number, enabled: boolean): boolean {
   const result = db

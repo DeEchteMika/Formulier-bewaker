@@ -12,8 +12,9 @@ Status: ⬜ open · 🔄 bezig · ✅ klaar
 | 3 | Basis: projectopzet, opslag, instellingen via `.env` | ✅ |
 | 4 | Interface: sites toevoegen, wijzigen, uitschakelen | ✅ |
 | 5 | Formulier vinden: standaard `/contact/`, afwijkende URL, Gravity Forms herkennen, duidelijke melding bij onbekend formulier | 🔄 gebouwd, wacht op test |
-| 6 | Formulier invullen en versturen met testgegevens en testcode | ⬜ |
-| 7 | Mailbox controleren (binnen 15 minuten) | ⬜ |
+| 4b | Aanvulling: site verwijderen (met bevestiging) en frequentie "alleen handmatig" | 🔄 gebouwd, wacht op test |
+| 6 | Formulier invullen en versturen met testgegevens en testcode, knop "Nu testen" (telt mee voor max. 1 per dag) en historietabel op de sitepagina | ⬜ |
+| 7 | Mailbox controleren (binnen 15 minuten); kolom "mail ontvangen" in de historie | ⬜ |
 | 8 | Planner: vast tijdstip of tijdvak, frequentie, max. 1 test per dag, gemiste tests inhalen | ⬜ |
 | 9 | Meldingen via Slack en/of mail (binnen 30 minuten) | ⬜ |
 | 10 | Overzichtspagina: laatste status + historie 30 dagen | ⬜ |

@@ -1,14 +1,24 @@
 // De webinterface: dashboard, sitepagina en sites toevoegen, wijzigen en aan/uit zetten.
 
 import { readFile } from "node:fs/promises";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import formbody from "@fastify/formbody";
 import { Eta } from "eta";
 import Fastify, { type FastifyInstance, type FastifyReply } from "fastify";
 import type { Db } from "../db/database.ts";
-import { createSite, DuplicateDomainError, getSite, listSites, setSiteEnabled, updateSite } from "../sites/repository.ts";
+import {
+  countTestRuns,
+  createSite,
+  deleteSite,
+  DuplicateDomainError,
+  getSite,
+  listSites,
+  screenshotsOfSite,
+  setSiteEnabled,
+  updateSite,
+} from "../sites/repository.ts";
 import {
   checkBadge,
   checkDetailsOf,
@@ -141,6 +151,7 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
     const noticeFor = NOTICES[request.query.melding ?? ""];
     const noticeSite = sites.find((s) => String(s.id) === request.query.site);
     if (noticeFor && noticeSite) notice = noticeFor(noticeSite.domain);
+    if (request.query.melding === "deleted") notice = "De site en zijn testresultaten zijn verwijderd.";
 
     const busy = sites.some((s) => s.check_status === "running");
     return render(reply, "./dashboard", { title: "Sites", sites, notice, refresh: busy ? 3 : null });
@@ -221,6 +232,28 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
     const enable = !site.enabled;
     setSiteEnabled(db, site.id, enable);
     return reply.redirect(`/?melding=${enable ? "enabled" : "disabled"}&site=${site.id}`, 303);
+  });
+
+  // Site verwijderen: eerst een bevestigingspagina, pas na "Ja, verwijderen" echt weg.
+  app.get<IdParams>("/sites/:id/delete", (request, reply) => {
+    const site = findSite(request.params.id);
+    if (!site) return notFound(reply);
+    return render(reply, "./site-delete", {
+      title: `${site.domain} verwijderen`,
+      site,
+      testRunCount: countTestRuns(db, site.id),
+    });
+  });
+
+  app.post<IdParams>("/sites/:id/delete", (request, reply) => {
+    const site = findSite(request.params.id);
+    if (!site) return notFound(reply);
+    const screenshots = screenshotsOfSite(db, site.id);
+    deleteSite(db, site.id); // testresultaten gaan mee (ON DELETE CASCADE)
+    if (screenshotDir) {
+      for (const file of screenshots) rmSync(path.join(screenshotDir, file), { force: true });
+    }
+    return reply.redirect("/?melding=deleted", 303);
   });
 
   app.setNotFoundHandler((_request, reply) => notFound(reply));

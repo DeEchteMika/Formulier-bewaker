@@ -113,25 +113,37 @@ export function parseSiteForm(values: FormValues): ParseResult {
     errors.form_url = "Vul een volledige URL in (https://…) of een pad zoals /offerte/.";
   }
 
-  const scheduleType = values.schedule_type;
-  if (scheduleType !== "fixed" && scheduleType !== "window") {
-    errors.schedule_type = "Kies een vast tijdstip of een tijdvak.";
-  }
-
   const frequency = values.frequency;
-  if (frequency !== "daily" && frequency !== "weekdays") {
-    errors.frequency = "Kies dagelijks of alleen werkdagen.";
+  if (frequency !== "daily" && frequency !== "weekdays" && frequency !== "manual") {
+    errors.frequency = "Kies werkdagen, dagelijks of alleen handmatig.";
+  }
+  const manual = frequency === "manual";
+
+  // Bij "alleen handmatig" wordt het testmoment niet gebruikt; een ongeldige keuze valt dan terug op de standaard.
+  let scheduleType = values.schedule_type;
+  if (scheduleType !== "fixed" && scheduleType !== "window") {
+    if (manual) scheduleType = "window";
+    else errors.schedule_type = "Kies een vast tijdstip of een tijdvak.";
   }
 
   let fixedTime: string | null = null;
   let windowStart = DEFAULT_VALUES.window_start;
   let windowEnd = DEFAULT_VALUES.window_end;
+  const validWindow =
+    TIME.test(values.window_start) && TIME.test(values.window_end) && values.window_start < values.window_end;
 
-  if (scheduleType === "fixed") {
+  if (manual) {
+    // Testmoment niet verplicht, maar bewaar wat geldig is (handig als je later weer gaat plannen).
+    if (TIME.test(values.fixed_time)) fixedTime = values.fixed_time;
+    if (validWindow) {
+      windowStart = values.window_start;
+      windowEnd = values.window_end;
+    }
+  } else if (scheduleType === "fixed") {
     if (!TIME.test(values.fixed_time)) errors.fixed_time = "Vul een tijdstip in (uu:mm).";
     else fixedTime = values.fixed_time;
     // Het tijdvak wordt dan niet gebruikt; bewaar het alleen als het geldig is.
-    if (TIME.test(values.window_start) && TIME.test(values.window_end) && values.window_start < values.window_end) {
+    if (validWindow) {
       windowStart = values.window_start;
       windowEnd = values.window_end;
     }

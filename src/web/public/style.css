@@ -186,6 +186,17 @@ table.fields th { font-size: 0.85rem; color: var(--muted); }
 .screenshot { display: block; max-height: 480px; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); }
 .screenshot img { display: block; width: 100%; height: auto; }
 
+/* Verwijderen */
+.button.danger { background: var(--error); border-color: var(--error); color: #fff; }
+.button.danger-outline { color: var(--error); border-color: color-mix(in srgb, var(--error) 40%, var(--border)); }
+.danger-zone { max-width: 640px; }
+.danger-zone p { margin: 0 0 0.75rem; }
+.danger-zone .form-actions { margin-top: 1.25rem; }
+.danger-zone .form-actions form { margin: 0; }
+
+/* Bij "alleen handmatig" is een testmoment niet nodig (zonder JavaScript). */
+.site-form:has(input[name="frequency"][value="manual"]:checked) .schedule { display: none; }
+
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;

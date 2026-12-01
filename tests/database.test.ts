@@ -1,3 +1,4 @@
+import Database from "better-sqlite3";
 import { describe, expect, it } from "vitest";
 import { migrate, openDatabase } from "../src/db/database.ts";
 import { migrations } from "../src/db/migrations.ts";
@@ -31,6 +32,36 @@ describe("database", () => {
       window_end: "17:00",
       frequency: "weekdays",
     });
+  });
+
+  it("migratie 3 behoudt bestaande sites en testresultaten", () => {
+    // Database op versie 2 (vóór "alleen handmatig"), met gegevens.
+    const db = new Database(":memory:");
+    db.pragma("foreign_keys = ON");
+    db.exec(migrations[0]!);
+    db.exec(migrations[1]!);
+    db.pragma("user_version = 2");
+    db.prepare("INSERT INTO sites (domain, check_status) VALUES ('oud.nl', 'no_form')").run();
+    db.prepare("INSERT INTO test_runs (site_id, test_code, form_url, started_at) VALUES (1, 'T', 'u', 'nu')").run();
+
+    migrate(db);
+
+    expect(db.prepare("SELECT domain, check_status FROM sites").get()).toEqual({
+      domain: "oud.nl",
+      check_status: "no_form",
+    });
+    expect((db.prepare("SELECT COUNT(*) AS n FROM test_runs").get() as { n: number }).n).toBe(1);
+    expect(db.pragma("foreign_keys", { simple: true })).toBe(1);
+
+    // 'manual' is nu toegestaan, en verwijderen neemt testresultaten nog steeds mee.
+    db.prepare("UPDATE sites SET frequency = 'manual'").run();
+    db.prepare("DELETE FROM sites").run();
+    expect((db.prepare("SELECT COUNT(*) AS n FROM test_runs").get() as { n: number }).n).toBe(0);
+  });
+
+  it("weigert een onbekende frequentie", () => {
+    const db = openDatabase(":memory:");
+    expect(() => db.prepare("INSERT INTO sites (domain, frequency) VALUES ('x.nl', 'wekelijks')").run()).toThrow();
   });
 
   it("verwijdert testresultaten samen met de site", () => {
