@@ -24,6 +24,9 @@ const configSchema = z.object({
   // E-mailadres dat in het formulier wordt ingevuld. example.com is gereserveerd voor tests:
   // geldig van vorm, maar er komt nooit mail aan bij een echt persoon.
   TEST_EMAIL: z.preprocess(emptyToUndefined, z.email().default("pdk-formtest@example.com")),
+  // Reserve-adres: als het formulier de inzending weigert (bijv. "e-mailadres ongeldig"), volgt één
+  // tweede poging met dit adres. Moet een echt adres van PDK/jezelf zijn: het formulier kan er mail naartoe sturen.
+  TEST_EMAIL_FALLBACK: optional(z.email()),
 
   // Meldingen via Slack
   SLACK_WEBHOOK_URL: optional(z.url()),

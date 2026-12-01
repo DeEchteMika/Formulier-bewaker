@@ -20,12 +20,13 @@ export interface TestRunner {
 
 export interface TestRunnerOptions {
   email: string;
+  fallbackEmail?: string;
   browserProvider?: () => Promise<Browser>;
   submitTimeoutMs?: number;
 }
 
 export function createTestRunner(db: Db, screenshotDir: string, options: TestRunnerOptions): TestRunner {
-  const { email, browserProvider = getBrowser, submitTimeoutMs } = options;
+  const { email, fallbackEmail, browserProvider = getBrowser, submitTimeoutMs } = options;
   mkdirSync(screenshotDir, { recursive: true });
 
   const queue = new JobQueue("Test", async (runId) => {
@@ -43,6 +44,7 @@ export function createTestRunner(db: Db, screenshotDir: string, options: TestRun
         url: run.form_url,
         testCode: run.test_code,
         email,
+        fallbackEmail,
         screenshotBefore: path.join(screenshotDir, before),
         screenshotAfter: path.join(screenshotDir, after),
         submitTimeoutMs,

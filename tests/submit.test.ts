@@ -38,7 +38,11 @@ beforeAll(async () => {
         posts.push({ url, fields: Object.fromEntries(new URLSearchParams(raw)) });
         if (url === "/verstuur/") send(302, "", { location: "/contact/?verzonden=1" });
         else if (url === "/gf/") send(200, pages.gfConfirmationPage);
-        else if (url === "/stil/") send(200, pages.stagiairFormPage("/stil/"));
+        else if (url === "/gf-email/") {
+          // Zoals een site die example.com afkeurt: GF-validatiefout bij het e-mailveld.
+          const rejected = (posts.at(-1)!.fields.input_2 ?? "").endsWith("@example.com");
+          send(200, rejected ? pages.gravityFormEmailPage("/gf-email/", true) : pages.gfConfirmationPage);
+        } else if (url === "/stil/") send(200, pages.stagiairFormPage("/stil/"));
         else if (url === "/fout/") send(500, html("<h1>Internal Server Error</h1>"));
         else if (url === "/weiger/")
           send(200, html('<p class="melding">Er ging iets mis, probeer het later opnieuw.</p>') + pages.stagiairFormPage("/weiger/"));
@@ -50,6 +54,7 @@ beforeAll(async () => {
     if (url === "/contact/") send(200, pages.stagiairFormPage("/verstuur/"));
     else if (url === "/contact/?verzonden=1") send(200, html("<h1>Contact</h1><p>Bedankt voor uw bericht! We nemen snel contact op.</p>"));
     else if (url === "/gf-contact/") send(200, pages.gravityFormConsentPage("/gf/"));
+    else if (url === "/gf-email-contact/") send(200, pages.gravityFormEmailPage("/gf-email/"));
     else if (url === "/stil-contact/") send(200, pages.stagiairFormPage("/stil/"));
     else if (url === "/fout-contact/") send(200, pages.stagiairFormPage("/fout/"));
     else if (url === "/weiger-contact/") send(200, pages.stagiairFormPage("/weiger/"));
@@ -111,11 +116,33 @@ describe("runFormTest", () => {
     });
   });
 
-  it("meldt een serverfout na versturen", async () => {
-    const result = await runFormTest(browser, { url: `${base}/fout-contact/`, ...data });
+  it("meldt een serverfout na versturen en probeert dan NIET opnieuw (geen dubbele lead)", async () => {
+    const result = await runFormTest(browser, { url: `${base}/fout-contact/`, ...data, fallbackEmail: "reserve@voorbeeld.nl" });
     expect(result.outcome).toBe("rejected");
     expect(result.submitted).toBe(true);
     expect(result.message).toMatch(/HTTP 500/);
+    expect(posts).toHaveLength(1);
+  });
+
+  it("geeft een duidelijke foutmelding per veld als Gravity Forms weigert", async () => {
+    const result = await runFormTest(browser, { url: `${base}/gf-email-contact/`, ...data });
+    expect(result.outcome).toBe("rejected");
+    expect(result.attempts).toBe(1);
+    expect(result.message).toBe("Het formulier weigerde de inzending. E-mailadres: The email address entered is invalid.");
+  });
+
+  it("probeert één keer opnieuw met het reserve-adres als het formulier weigert", async () => {
+    const result = await runFormTest(browser, {
+      url: `${base}/gf-email-contact/`,
+      ...data,
+      fallbackEmail: "pdk.formtest@gmail.com",
+    });
+    expect(result.outcome).toBe("confirmed");
+    expect(result.attempts).toBe(2);
+    expect(posts.map((p) => p.fields.input_2)).toEqual(["pdk-formtest@example.com", "pdk.formtest@gmail.com"]);
+    expect(posts[1]!.fields.input_3).toContain(data.testCode); // zelfde testcode
+    expect(result.message).toMatch(/^Eerste poging met pdk-formtest@example\.com geweigerd: .*E-mailadres: The email address entered is invalid\. Tweede poging met pdk\.formtest@gmail\.com: Verstuurd\./);
+    expect(result.filled.find((f) => f.label === "E-mailadres")?.value).toBe("pdk.formtest@gmail.com");
   });
 
   it("meldt een foutmelding van het formulier", async () => {

@@ -279,11 +279,26 @@ export function readOutcome(arg: { formIndex: number; gfFormId: number | null })
       ? `#gform_confirmation_message_${arg.gfFormId}, .gform_confirmation_message`
       : ".gform_confirmation_message",
   );
-  const gfErrors = Array.from(
-    document.querySelectorAll(".gform_validation_errors, .gfield_validation_message, .validation_message, .gform_submission_error"),
-  )
-    .map((el) => squash(el.textContent))
-    .filter((t) => t !== "");
+  // Gravity Forms-fouten per veld: "E-mailadres: The email address entered is invalid."
+  let gfErrors = Array.from(document.querySelectorAll(".gfield_error")).map((field) => {
+    const labelEl = field.querySelector(".gfield_label");
+    let label = "";
+    if (labelEl) {
+      const copy = labelEl.cloneNode(true) as Element;
+      copy.querySelectorAll(".gfield_required").forEach((el) => el.remove());
+      label = squash(copy.textContent).replace(/\((vereist|verplicht|required)\)/gi, "").replace(/\*/g, "").trim();
+    }
+    const message = squash(field.querySelector(".gfield_validation_message, .validation_message")?.textContent);
+    return label && message ? `${label}: ${message}` : message || label;
+  });
+  gfErrors = gfErrors.filter((t) => t !== "");
+  // Geen fout per veld (bijv. een algemene fout): dan de algemene melding, één keer.
+  if (gfErrors.length === 0) {
+    const summary =
+      document.querySelector(".gform_submission_error") ?? document.querySelector(".gform_validation_errors");
+    const text = squash(summary?.textContent);
+    if (text) gfErrors = [text];
+  }
   const form = document.querySelector(`[data-pdk-form="${arg.formIndex}"]`);
   const invalidFields = form
     ? Array.from(form.querySelectorAll("input:invalid, textarea:invalid, select:invalid")).map(

@@ -24,7 +24,10 @@ async function main(): Promise<void> {
   resetInterruptedChecks(db);
   resetInterruptedRuns(db);
   const checker = createSiteChecker(db, screenshotDir);
-  const runner = createTestRunner(db, screenshotDir, { email: config.TEST_EMAIL });
+  const runner = createTestRunner(db, screenshotDir, {
+    email: config.TEST_EMAIL,
+    fallbackEmail: config.TEST_EMAIL_FALLBACK,
+  });
 
   const app = await buildServer(db, {
     requestCheck: (id) => checker.request(id),

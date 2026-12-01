@@ -92,6 +92,8 @@ De testcode bevat de datum en een volgnummer, zodat elke test uniek herkenbaar i
 
 Na het versturen kijkt de tool of er een bevestiging verschijnt (bedanktekst, Gravity Forms-bevestiging of een doorverwijzing naar een bedankpagina) of een foutmelding.
 
+**Tweede poging:** sommige sites keuren `@example.com` af ("e-mailadres ongeldig"), omdat ze controleren of het domein mail kan ontvangen. Weigert het formulier de inzending, dan laadt de tool de pagina opnieuw en probeert hij het één keer met `TEST_EMAIL_FALLBACK` (zelfde testcode, telt niet als extra test). Bij een serverfout (HTTP 500 e.d.) probeert hij het niet opnieuw: de eerste inzending kan dan toch zijn opgeslagen. `TEST_EMAIL_FALLBACK` moet een echt adres van PDK of jezelf zijn, want het formulier kan er een bevestigingsmail naartoe sturen.
+
 **Historie:** elke test staat op de sitepagina (30 dagen) en onder **Historie** in het menu (alle sites). Per test is er een detailpagina met wat er in welk veld is ingevuld, de bevestiging of fout, en screenshots van vóór en na het versturen.
 
 Bezoeken van de tool zijn in de serverlogs van een site herkenbaar aan `PDK-Formulier-bewaker` in de user-agent.

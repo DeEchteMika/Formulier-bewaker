@@ -141,6 +141,35 @@ export const gravityFormConsentPage = (action = "/gf/") =>
     <input type="submit" id="gform_submit_button_7" class="gform_button" value="Verzenden">
   </form></div>`);
 
+/** Gravity Forms met e-mailveld; met emailError zoals GF het toont na "The email address entered is invalid." */
+export const gravityFormEmailPage = (action: string, emailError = false) =>
+  page(`
+  <div class="gform_wrapper${emailError ? " gform_validation_error" : ""}">
+    ${
+      emailError
+        ? `<div class="gform_validation_errors" id="gform_5_validation_container"><h2 class="gform_submission_error">There was a problem with your submission. Please review the fields below.</h2><ol><li><a href="#field_5_2">E-mailadres</a></li></ol></div>`
+        : ""
+    }
+    <form id="gform_5" method="post" action="${action}">
+      <div class="gform_fields">
+        <div id="field_5_1" class="gfield gfield--type-text gfield_contains_required">
+          <label class="gfield_label" for="input_5_1">Naam<span class="gfield_required"><span class="gfield_required_text">(Vereist)</span></span></label>
+          <input type="text" name="input_1" id="input_5_1" aria-required="true">
+        </div>
+        <div id="field_5_2" class="gfield gfield--type-email gfield_contains_required${emailError ? " gfield_error" : ""}">
+          <label class="gfield_label" for="input_5_2">E-mailadres<span class="gfield_required">*</span></label>
+          <input type="email" name="input_2" id="input_5_2" aria-required="true">
+          ${emailError ? `<div class="gfield_description validation_message gfield_validation_message">The email address entered is invalid.</div>` : ""}
+        </div>
+        <div id="field_5_3" class="gfield gfield--type-textarea gfield_contains_required">
+          <label class="gfield_label" for="input_5_3">Bericht</label>
+          <textarea name="input_3" id="input_5_3" aria-required="true"></textarea>
+        </div>
+      </div>
+      <input type="submit" id="gform_submit_button_5" class="gform_button" value="Verzenden">
+    </form>
+  </div>`);
+
 export const gfConfirmationPage = page(
   `<div id="gform_confirmation_wrapper_7" class="gform_confirmation_wrapper"><div id="gform_confirmation_message_7" class="gform_confirmation_message">Bedankt voor uw aanvraag! We nemen binnen 2 werkdagen contact op.</div></div>`,
 );
