@@ -10,7 +10,7 @@ Afspraken met de begeleider, de accountmanager en andere betrokkenen.
 | 2 | Welke testmailbox gebruiken we, en hoe krijgt de tool toegang (IMAP)? | Begeleider | open |
 | 2b | Hoe komt de testmail in de testmailbox? Voorstel: per site een extra Gravity Forms-notificatie met voorwaarde "bericht bevat PDK-FORMTEST" → testmailbox, en de klantnotificatie met voorwaarde "bevat niet PDK-FORMTEST". Vraagt WordPress-toegang per klantsite. | Begeleider | open |
 | 3 | Meldingen naar Slack, mail of allebei? Welk kanaal of adres? | Begeleider | open |
-| 4 | Hoe filteren we testinzendingen zodat ze niet in het CRM of de mailbox van de klant komen? | Begeleider | open |
+| 4 | Hoe filteren we testinzendingen zodat ze niet in het CRM of de mailbox van de klant komen? | Begeleider | uitgezocht, zie `docs/geen-vervuiling.md`: voorwaardelijke GF-notificaties en -koppelingen op `PDK-FORMTEST`, opruimen van inzendingen, uitzondering in Tag Manager. **Akkoord van begeleider nodig**, en de keuze of een PDK-plugin met geheime sleutel de voorkeur heeft |
 | 4b | De opdracht noemt "3 lokale testsites". Is testen op 3 staging-sites (op de servers van PDK) akkoord? | Begeleider | open |
 | 5 | Welke klantsites komen er na de testperiode in, en zijn de klanten geïnformeerd? | Accountmanager | open |
 

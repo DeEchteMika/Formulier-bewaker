@@ -244,4 +244,5 @@ TypeScript wordt direct door Node 24 uitgevoerd; er is geen bouwstap. De databas
 | [`docs/keuzes.md`](docs/keuzes.md) | Gebruikte tools, talen en libraries, met onderbouwing |
 | [`docs/plan.md`](docs/plan.md) | Stappenplan en acceptatiecriteria |
 | [`docs/beslissingen.md`](docs/beslissingen.md) | Afspraken en open vragen |
+| [`docs/geen-vervuiling.md`](docs/geen-vervuiling.md) | Testinzendingen buiten het CRM en de mailbox van de klant houden (checklist per klantsite) |
 | [`docs/testlog.md`](docs/testlog.md) | Resultaten van de testperiode |

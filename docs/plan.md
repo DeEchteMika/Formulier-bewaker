@@ -21,7 +21,7 @@ Status: ⬜ open · 🔄 bezig · ✅ klaar
 | 8b | Knoppen "Planning" (vaste planning instellen) en "Test inplannen" (één losse test op een gekozen moment) | 🔄 gebouwd, wacht op test |
 | 9 | Meldingen in het dashboard (linkerbalk + pagina Meldingen) en via Slack en/of mail, met nieuwe pogingen bij storing | 🔄 gebouwd; Slack/mail nog echt testen zodra webhook of SMTP-gegevens er zijn |
 | 10 | Overzichtspagina (dashboard): zijbalk, samenvatting, per site laatste status + 30-dagenhistorie (staafje per dag) | ✅ |
-| 11 | Klantkant: testinzendingen filteren (CRM/mailbox) en spambeveiliging (afstemmen met begeleider) | ⬜ |
+| 11 | Klantkant: testinzendingen filteren (CRM/mailbox) en spambeveiliging (afstemmen met begeleider) | 🔄 filteren uitgezocht (`docs/geen-vervuiling.md`), wacht op begeleider; spambeveiliging open |
 | 12 | README afmaken en installatie testen op een andere computer | 🔄 README af; schone installatie (verse clone) getest op deze computer; nog testen op een echte andere computer |
 | 13 | Testperiode: 5 werkdagen foutloos op 3 testsites (`docs/testlog.md`) | ⬜ |
 | 14 | Klantsites toevoegen na afstemming met de accountmanager | ⬜ |
