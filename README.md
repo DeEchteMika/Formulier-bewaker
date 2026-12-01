@@ -1,8 +1,209 @@
 # Formulier-bewaker
 
-Lokale tool die automatisch testinzendingen verstuurt via de contactformulieren van klantsites en controleert of de mail aankomt. Gaat er iets mis, dan volgt er een melding via Slack of mail.
+Lokale tool die automatisch testinzendingen verstuurt via de contactformulieren van klantsites en controleert of dat lukt. Zo valt een kapot formulier op voordat een klant zich afvraagt waarom er geen aanvragen meer binnenkomen.
 
-> In ontwikkeling. Zie [`docs/plan.md`](docs/plan.md) voor de voortgang.
+> **Stand van zaken:** sites beheren, formulieren herkennen, invullen en versturen, de planner, het overzicht en de historie werken. Nog niet gebouwd: controleren of de mail aankomt in een testmailbox (stap 7) en meldingen via Slack of mail (stap 9). Zie [`docs/plan.md`](docs/plan.md).
+
+**Inhoud:** [Installatie](#installatie) Ã‚Â· [Instellingen](#instellingen) Ã‚Â· [Automatisch starten](#automatisch-starten) Ã‚Â· [Gebruik](#gebruik) Ã‚Â· [Planning en gemiste tests](#planning-en-gemiste-tests) Ã‚Â· [Verhuizen naar een server](#verhuizen-naar-een-server) Ã‚Â· [Problemen oplossen](#problemen-oplossen) Ã‚Â· [Voor ontwikkelaars](#voor-ontwikkelaars)
+
+## Installatie
+
+Dit werkt op elke Windows-, macOS- of Linux-computer.
+
+**Nodig:**
+- [Node.js 24 (LTS)](https://nodejs.org/). Controleer met `node --version` (moet `v24` of hoger zijn).
+- [Git](https://git-scm.com/).
+- Ongeveer 500 MB vrije ruimte (libraries + browser).
+
+**Stappen:**
+
+```bash
+git clone https://github.com/DeEchteMika/Formulier-bewaker.git
+cd Formulier-bewaker
+npm install
+```
+
+`npm install` installeert alle libraries en haalt daarna automatisch de onzichtbare Chrome-browser op waarmee de tool formulieren opent (Ã‚Â± 200 MB, eenmalig).
+
+Maak het instellingenbestand aan:
+
+```bash
+cp .env.example .env              # macOS / Linux
+Copy-Item .env.example .env       # Windows (PowerShell)
+```
+
+De tool werkt ook met een lege `.env`; zie [Instellingen](#instellingen) voor wat je kunt invullen. Start de tool:
+
+```bash
+npm start
+```
+
+Je ziet dan:
+
+```
+Formulier-bewaker gestart.
+  Dashboard: http://localhost:3000
+```
+
+Open **http://localhost:3000** in je browser. Stoppen: **Ctrl+C** in het terminalvenster.
+
+De database en screenshots komen in de map `data/`. Die map staat niet in Git; maak er een back-up van als je de historie wilt bewaren.
+
+## Instellingen
+
+Wachtwoorden en sleutels staan in `.env`, nooit in de code. `.env` staat niet in Git. Een lege regel betekent: gebruik de standaardwaarde. Bij het opstarten controleert de tool alle instellingen; klopt er iets niet, dan stopt hij met een melding welke instelling fout is.
+
+| Instelling | Standaard | Uitleg |
+|---|---|---|
+| `PORT` | `3000` | Poort van het dashboard. |
+| `DATA_DIR` | `./data` | Map voor database en screenshots. |
+| `TEST_EMAIL` | `pdk-formtest@example.com` | E-mailadres dat in formulieren wordt ingevuld. `example.com` is gereserveerd voor tests: mail komt nooit bij een echt persoon. |
+| `TEST_EMAIL_FALLBACK` | _(leeg)_ | Reserve-adres voor ÃƒÂ©ÃƒÂ©n tweede poging als een formulier de inzending weigert (sommige sites keuren `example.com` af). **Moet een echt adres van PDK of jezelf zijn**: het formulier kan er een bevestigingsmail naartoe sturen. Leeg = geen tweede poging. |
+| `MAILBOX_*` | _(leeg)_ | Testmailbox (IMAP). Voor de mailcontrole, stap 7 (nog niet gebouwd). |
+| `SLACK_WEBHOOK_URL`, `SMTP_*`, `ALERT_EMAIL_*` | _(leeg)_ | Meldingen, stap 9 (nog niet gebouwd). |
+
+Instellingen worden alleen bij het opstarten gelezen: herstart de tool na een wijziging.
+
+## Automatisch starten
+
+De tool test alleen zolang hij draait. Laat hem daarom automatisch starten als je inlogt.
+
+**Windows (eenvoudigst):**
+1. Druk op **Win+R**, typ `shell:startup` en druk op Enter. De map *Opstarten* opent.
+2. Klik met rechts in die map Ã¢â€ â€™ **Nieuw Ã¢â€ â€™ Snelkoppeling**.
+3. Kies als locatie het bestand `formulier-bewaker.cmd` in de projectmap (bijv. `C:\Users\<naam>\source\formulier-bewaker\formulier-bewaker.cmd`) en klik **Voltooien**.
+4. Optioneel: rechtsklik op de snelkoppeling Ã¢â€ â€™ **Eigenschappen** Ã¢â€ â€™ bij *Uitvoeren* kies **Geminimaliseerd**.
+
+`formulier-bewaker.cmd` start de tool en schrijft alle meldingen naar `data\formulier-bewaker.log`. Bij de volgende keer inloggen start de tool vanzelf.
+
+**Alternatief: Windows Taakplanner** (ook mogelijk als je niet ingelogd bent): maak een taak met trigger *Bij aanmelden* en als actie het programma `formulier-bewaker.cmd`, met *Beginnen in* = de projectmap.
+
+**macOS / Linux:** start `npm start` via een LaunchAgent (macOS) of een systemd-gebruikersservice (Linux).
+
+## Gebruik
+
+### Overzicht
+
+Bovenaan staat hoeveel actieve sites er zijn en bij hoeveel de laatste test gelukt of mislukt is. De tabel toont per site:
+- de **laatste test** (gelukt, twijfel, mislukt) en wanneer;
+- de **afgelopen 30 dagen**: ÃƒÂ©ÃƒÂ©n staafje per dag (groen = gelukt, oranje = twijfel, rood = mislukt, grijs = geen test). Beweeg erover voor de datum;
+- de **planning** en wanneer de volgende test is.
+
+Sites met een probleem staan bovenaan. Klik op een rij voor de sitepagina.
+
+### Site toevoegen, wijzigen, uitschakelen, verwijderen
+
+**Toevoegen:** klik op **+ Site toevoegen** en vul de domeinnaam in. Dat is genoeg: de tool zoekt standaard op `[domein]/contact/`. Je mag ook een volledige link plakken. Optioneel:
+
+| Instelling | Uitleg |
+|---|---|
+| Afwijkende formulier-URL | Als het formulier niet op `/contact/` staat. Een volledige URL of een pad (`/offerte/`). |
+| Frequentie | Alleen werkdagen (standaard), dagelijks, of alleen handmatig (geen planning). |
+| Testmoment | Een willekeurig moment binnen een tijdvak (standaard 09:00Ã¢â‚¬â€œ17:00) of een vast tijdstip. |
+| Actief | Uitvinken = de site wordt niet meer getest. De historie blijft bewaard. |
+
+**Wijzigen:** via **Wijzigen** op de sitepagina. **Uitschakelen:** het vinkje **Actief** uitzetten; een uitgeschakelde site toont op de sitepagina een knop **Inschakelen**. **Verwijderen:** **Site verwijderenÃ¢â‚¬Â¦** onderaan de wijzigpagina; na bevestiging verdwijnen de site, alle testresultaten en screenshots.
+
+### Formuliercontrole
+
+Na het toevoegen van een site, of als de formulier-URL verandert, opent de tool de pagina in een onzichtbare browser en kijkt welk formulier er staat. Er wordt dan **niets** ingevuld of verstuurd. Zelf opnieuw laten kijken: **Opnieuw controleren** op de sitepagina. Elke test werkt deze controle ook bij.
+
+| Uitkomst | Betekenis |
+|---|---|
+| Gravity Forms gevonden | Het formulier wordt herkend en ingevuld. |
+| Formulier herkend | Een ander formulier (bijv. Contact Form 7 of een eigen formulier) waarvan de tool **elk verplicht veld** zeker herkent: naam, e-mail, telefoon, bericht, onderwerp, bedrijf, toestemming of een keuzelijst. |
+| Ã¢â‚¬Â¦ met aandachtspunten | Herkend, maar er is iets dat de test kan blokkeren (captcha, verplicht veld dat de tool niet kan invullen, meerdere pagina's). |
+| Onbekend formulier | De tool herkent niet alle verplichte velden (of het is een extern formulier in een iframe). Hij vult **niets** in en gokt niet. |
+| Geen formulier gevonden | Op deze URL staat geen contactformulier. Stel een afwijkende formulier-URL in. |
+| Pagina niet bereikbaar | Bijv. 404, wachtwoord nodig, domein bestaat niet, geen antwoord binnen 30 seconden. |
+
+Onder *Velden en spambeveiliging* op de sitepagina zie je elk veld en als wat de tool het herkent, plus een screenshot van de pagina. Zoek-, inlog- en nieuwsbriefformulieren (ÃƒÂ©ÃƒÂ©n veld) tellen niet als contactformulier.
+
+### Testen
+
+Een test vult het formulier echt in en verstuurt het. Dat gebeurt volgens de planning, of meteen met **Nu testen** op de sitepagina.
+
+| Veld | Ingevulde waarde |
+|---|---|
+| Naam | `PDK Formtest` (of voornaam `PDK`, achternaam `Formtest`) |
+| E-mail | `TEST_EMAIL` (standaard `pdk-formtest@example.com`) |
+| Telefoon | `0000000000` |
+| Bericht / onderwerp | `PDK-FORMTEST-2026-12-01-R17 Ã¢â‚¬â€ automatische test, niet beantwoorden` |
+
+- De **testcode** bevat de datum en een volgnummer, zodat elke test uniek herkenbaar is.
+- Verborgen velden (honeypots) blijven leeg; captcha's worden **niet** omzeild ("niet verstuurd: captcha").
+- Een formulier wordt **maximaal ÃƒÂ©ÃƒÂ©n keer per dag** getest. Handmatige tests tellen mee; wie vaker op **Nu testen** drukt, krijgt eerst een bevestigingsvraag.
+- Na het versturen kijkt de tool of er een bevestiging verschijnt (bedanktekst, Gravity Forms-bevestiging, doorverwijzing naar een bedankpagina) of een foutmelding.
+- **Tweede poging:** weigert het formulier de inzending (bijv. "e-mailadres ongeldig") en is `TEST_EMAIL_FALLBACK` ingevuld, dan probeert de tool het ÃƒÂ©ÃƒÂ©n keer opnieuw met dat adres en dezelfde testcode. Bij een serverfout (HTTP 500 e.d.) niet: dan kan de eerste inzending toch zijn opgeslagen.
+
+**Historie:** elke test staat op de sitepagina (laatste 10) en onder **Historie** in het menu (alle tests van 30 dagen). Per test is er een detailpagina met wat er in welk veld is ingevuld, de bevestiging of fout, en screenshots van vÃƒÂ³ÃƒÂ³r en na het versturen.
+
+Bezoeken van de tool zijn in de serverlogs van een site herkenbaar aan `PDK-Formulier-bewaker` in de user-agent.
+
+## Planning en gemiste tests
+
+De planner kijkt elke minuut welke sites aan de beurt zijn.
+
+- **Vast tijdstip:** de test draait op dat tijdstip.
+- **Tijdvak:** de tool kiest per dag een willekeurige minuut binnen het tijdvak (bijv. tussen 09:00 en 17:00).
+- **Werkdagen** = maandag t/m vrijdag; **dagelijks** = elke dag; **alleen handmatig** = geen planning.
+- Is er die dag al getest (ook handmatig), dan schuift de test door naar de volgende testdag.
+
+**Gemiste test:** de tool test alleen zolang de computer aanstaat en de tool draait. Stond de computer uit (of sliep hij) op het geplande moment, dan gebeurt dit:
+1. Bij de volgende start (of bij het ontwaken) ziet de planner dat de test gemist is.
+2. Is vandaag een testdag voor die site en is er vandaag nog niet getest, dan wordt de gemiste test **direct ÃƒÂ©ÃƒÂ©n keer ingehaald**. In de historie staat hij als *Gepland (ingehaald)*.
+3. Is vandaag geen testdag (bijv. een gemiste vrijdagtest en je start in het weekend), dan wordt hij **niet** ingehaald; de volgende test wordt gewoon gepland.
+4. Meerdere gemiste dagen worden niet allemaal ingehaald: het blijft bij ÃƒÂ©ÃƒÂ©n test, zodat de site niet overladen wordt.
+
+Gemiste dagen zie je in het overzicht als grijze staafjes.
+
+## Verhuizen naar een server
+
+De tool is gebouwd om later op een server te kunnen draaien, zodat hij ook test als je computer uit staat. Daarvoor is nodig:
+
+| Onderwerp | Wat er moet gebeuren |
+|---|---|
+| **Server** | Een kleine Linux-server (VPS) of container met Node.js 24. Chromium heeft extra systeembibliotheken nodig: `npx playwright install --with-deps chromium`. Of gebruik het officiÃƒÂ«le Playwright-Docker-image. |
+| **Altijd aan** | Laat de tool draaien als service (systemd of pm2), zodat hij herstart na een crash of reboot. Gemiste tests komen dan vrijwel niet meer voor. |
+| **Toegang tot het dashboard** | Nu luistert het dashboard alleen op `127.0.0.1` en heeft het geen inlog, omdat het lokaal draait. Op een server moet er **inloggen** bij (bijv. achter een reverse proxy met wachtwoord/SSO, of via VPN/SSH-tunnel) ÃƒÂ©n HTTPS. Het luisteradres moet dan instelbaar worden. |
+| **Tijdzone** | Zet de server op `Europe/Amsterdam` (`TZ=Europe/Amsterdam`), anders kloppen de testmomenten niet. |
+| **Instellingen** | Dezelfde instellingen als in `.env`, bij voorkeur als omgevingsvariabelen of via de secrets-functie van het platform. |
+| **Database** | SQLite (ÃƒÂ©ÃƒÂ©n bestand in `DATA_DIR`) volstaat voor ÃƒÂ©ÃƒÂ©n server. Regel automatische back-ups van `DATA_DIR`. Pas bij meerdere servers is een databaseserver (bijv. PostgreSQL) nodig. |
+| **IP-adres** | Testbezoeken komen dan van het server-IP. Firewalls of beveiligingsplugins van klantsites kunnen dat blokkeren; zet het IP zo nodig op een toegestane lijst. |
+| **Bewaking** | Een server kan ook stilvallen. Laat de tool regelmatig een "ik leef nog"-signaal sturen (bijv. naar een uptime-dienst), zodat opvalt als de bewaker zelf niet meer werkt. |
+
+## Problemen oplossen
+
+| Probleem | Oplossing |
+|---|---|
+| `De poort is al in gebruik` | De tool draait al (bijv. via automatisch starten), of een ander programma gebruikt poort 3000. Stop de andere of zet een andere `PORT` in `.env`. |
+| `De instellingen in .env kloppen niet` | De melding noemt de instelling. Pas die aan in `.env` en start opnieuw. |
+| `Executable doesn't exist` (browser ontbreekt) | Voer `npx playwright install chromium` uit. |
+| Test: "e-mailadres ongeldig" | De site keurt `example.com` af. Vul `TEST_EMAIL_FALLBACK` in met een echt eigen adres, of zet `TEST_EMAIL` op zo'n adres. |
+| Test: "niet verstuurd: captcha" | De site heeft een captcha; die omzeilt de tool niet. Zie de open vraag over spambeveiliging in `docs/beslissingen.md`. |
+| Wijziging in `.env` werkt niet | Instellingen worden alleen bij het starten gelezen: herstart de tool. |
+
+**Bekend:** screenshots worden nog niet automatisch opgeruimd. Per test zijn het er twee van ongeveer 50Ã¢â‚¬â€œ100 kB; de map `data/screenshots` groeit dus langzaam.
+
+## Voor ontwikkelaars
+
+| Commando | Wat het doet |
+|---|---|
+| `npm start` | Start de tool |
+| `npm run dev` | Start de tool en herstart bij elke wijziging in de TypeScript-code |
+| `npm run check` | Controleert de TypeScript-types |
+| `npm test` | Draait de automatische tests (gebruikt een echte, onzichtbare browser) |
+
+TypeScript wordt direct door Node 24 uitgevoerd; er is geen bouwstap. De databasestructuur wordt bij het opstarten automatisch bijgewerkt (`src/db/migrations.ts`).
+
+| Map | Inhoud |
+|---|---|
+| `src/forms/` | Formulier herkennen, invullen en versturen (Playwright) |
+| `src/runs/` | Testinzendingen: opslaan, uitvoeren, historie |
+| `src/scheduler/` | Planner: testmomenten berekenen en tests starten |
+| `src/sites/` | Sites: opslaan, invoer controleren |
+| `src/web/` | Dashboard (Fastify + Eta-templates + CSS) |
+| `tests/` | Automatische tests (Vitest) |
 
 ## Documentatie
 
@@ -13,101 +214,3 @@ Lokale tool die automatisch testinzendingen verstuurt via de contactformulieren 
 | [`docs/plan.md`](docs/plan.md) | Stappenplan en acceptatiecriteria |
 | [`docs/beslissingen.md`](docs/beslissingen.md) | Afspraken en open vragen |
 | [`docs/testlog.md`](docs/testlog.md) | Resultaten van de testperiode |
-
-## Installatie
-
-**Nodig:** [Node.js 24 (LTS)](https://nodejs.org/) en Git.
-
-```bash
-git clone https://github.com/DeEchteMika/Formulier-bewaker.git
-cd Formulier-bewaker
-npm install
-cp .env.example .env   # Windows (PowerShell): Copy-Item .env.example .env
-```
-
-`npm install` haalt ook de onzichtbare Chrome-browser op waarmee de tool formulieren opent (± 200 MB, eenmalig).
-
-Vul daarna `.env` in (zie [Instellingen](#instellingen)) en start de tool:
-
-```bash
-npm start
-```
-
-## Voor ontwikkelaars
-
-| Commando | Wat het doet |
-|---|---|
-| `npm start` | Start de tool |
-| `npm run dev` | Start de tool en herstart bij elke wijziging in de code |
-| `npm run check` | Controleert de TypeScript-types |
-| `npm test` | Draait de automatische tests |
-
-## Gebruik
-
-Start de tool met `npm start` en open **http://localhost:3000** in je browser. Het dashboard is alleen vanaf deze computer te bereiken.
-
-**Site toevoegen:** klik op **+ Site toevoegen** en vul de domeinnaam in. Dat is genoeg: de tool zoekt standaard op `[domein]/contact/`. Optioneel:
-
-| Instelling | Uitleg |
-|---|---|
-| Afwijkende formulier-URL | Als het formulier niet op `/contact/` staat. Een volledige URL of een pad (`/offerte/`). |
-| Testmoment | Een willekeurig moment binnen een tijdvak (standaard 09:00–17:00) of een vast tijdstip. |
-| Frequentie | Alleen werkdagen (standaard), dagelijks, of alleen handmatig (geen planning). Nooit vaker dan één keer per dag. |
-| Actief | Uitvinken = de site wordt niet meer getest. De historie blijft bewaard. |
-
-**Overzicht:** bovenaan staat hoeveel actieve sites er zijn en bij hoeveel de laatste test gelukt of mislukt is. De tabel toont per site de laatste test, de **afgelopen 30 dagen** (één staafje per dag: groen = gelukt, oranje = twijfel, rood = mislukt, grijs = geen test; beweeg erover voor de datum) en de planning. Sites met een probleem staan bovenaan. Klik op een rij voor de sitepagina.
-
-**Wijzigen of uitschakelen:** via **Wijzigen** op de sitepagina; uitschakelen = het vinkje **Actief** uitzetten. Een uitgeschakelde site toont op de sitepagina een knop **Inschakelen**.
-
-**Verwijderen:** via **Site verwijderen…** onderaan de wijzigpagina. Na bevestiging verdwijnen de site, alle testresultaten en screenshots. Wil je de historie bewaren, schakel de site dan uit.
-
-### Formuliercontrole
-
-Na het toevoegen van een site, of als de formulier-URL verandert, opent de tool de pagina in een onzichtbare browser en kijkt wat er staat. Zelf opnieuw laten controleren kan met **Opnieuw controleren** op de sitepagina. Elke test werkt deze controle ook bij, zodat hij nooit verouderd is.
-
-| Uitkomst | Betekenis |
-|---|---|
-| Gravity Forms gevonden | Het formulier wordt herkend; de sitepagina toont de velden en of de tool ze kan invullen. |
-| Gravity Forms, met aandachtspunten | Herkend, maar er is iets dat de test kan blokkeren (captcha, verplicht veld dat de tool niet kan invullen, meerdere pagina's). |
-| Onbekend formulier | Er staat een formulier, maar geen Gravity Forms. De tool vult het **niet** in en gokt niet. |
-| Geen formulier gevonden | Op deze URL staat geen contactformulier. Stel een afwijkende formulier-URL in. |
-| Pagina niet bereikbaar | Bijv. 404, wachtwoord nodig, domein bestaat niet, geen antwoord binnen 30 seconden. |
-
-De sitepagina toont ook de gevonden spambeveiliging en een **screenshot** van wat de tool zag. Zoek-, inlog- en nieuwsbriefformulieren (één veld) tellen niet als contactformulier.
-
-Naast Gravity Forms herkent de tool ook andere formulieren (bijv. Contact Form 7 of een eigen formulier) als hij **elk verplicht veld zeker herkent**: naam, e-mail, telefoon, bericht, onderwerp, bedrijf, toestemming of een keuzelijst. Staat er een verplicht veld dat hij niet kent, dan meldt hij dat en vult hij niets in.
-
-### Testen
-
-**Nu testen** op de sitepagina vult het formulier echt in en verstuurt het:
-
-| Veld | Ingevulde waarde |
-|---|---|
-| Naam | `PDK Formtest` |
-| E-mail | `TEST_EMAIL` uit `.env` (standaard `pdk-formtest@example.com`) |
-| Telefoon | `0000000000` |
-| Bericht / onderwerp | `PDK-FORMTEST-2026-12-01-R17 — automatische test, niet beantwoorden` |
-
-De testcode bevat de datum en een volgnummer, zodat elke test uniek herkenbaar is. Verborgen velden (honeypots) blijven leeg; captcha's worden niet omzeild. Een formulier wordt maximaal één keer per dag getest: wie vaker op **Nu testen** drukt, krijgt eerst een bevestigingsvraag.
-
-Na het versturen kijkt de tool of er een bevestiging verschijnt (bedanktekst, Gravity Forms-bevestiging of een doorverwijzing naar een bedankpagina) of een foutmelding.
-
-**Tweede poging:** sommige sites keuren `@example.com` af ("e-mailadres ongeldig"), omdat ze controleren of het domein mail kan ontvangen. Weigert het formulier de inzending, dan laadt de tool de pagina opnieuw en probeert hij het één keer met `TEST_EMAIL_FALLBACK` (zelfde testcode, telt niet als extra test). Bij een serverfout (HTTP 500 e.d.) probeert hij het niet opnieuw: de eerste inzending kan dan toch zijn opgeslagen. `TEST_EMAIL_FALLBACK` moet een echt adres van PDK of jezelf zijn, want het formulier kan er een bevestigingsmail naartoe sturen.
-
-**Historie:** elke test staat op de sitepagina (30 dagen) en onder **Historie** in het menu (alle sites). Per test is er een detailpagina met wat er in welk veld is ingevuld, de bevestiging of fout, en screenshots van vóór en na het versturen.
-
-Bezoeken van de tool zijn in de serverlogs van een site herkenbaar aan `PDK-Formulier-bewaker` in de user-agent.
-
-## Instellingen
-
-Inloggegevens en API-sleutels staan in een `.env`-bestand dat niet in versiebeheer zit. Kopieer `.env.example` naar `.env` en vul de waarden in; in `.env.example` staat per instelling wat hij doet. Een lege regel gebruikt de standaardwaarde.
-
-Bij het opstarten controleert de tool alle instellingen. Klopt er iets niet, dan stopt hij met een melding welke instelling fout is.
-
-## Gemiste tests
-
-_Volgt: wat er gebeurt als de computer uit stond op het moment van een geplande test._
-
-## Verhuizen naar een server
-
-_Volgt: wat er nodig is om de tool later op een server te laten draaien._

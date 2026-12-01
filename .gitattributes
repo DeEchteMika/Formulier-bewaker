@@ -1,0 +1,2 @@
+# Windows-scripts altijd met Windows-regeleindes (CRLF), anders kan cmd.exe ze verkeerd lezen.
+*.cmd text eol=crlf
