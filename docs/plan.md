@@ -7,8 +7,8 @@ Status: ⬜ open · 🔄 bezig · ✅ klaar
 | # | Stap | Status |
 |---|---|---|
 | 0 | Projectmap en documentatiestructuur | ✅ |
-| 1 | Keuzes maken en onderbouwen (`docs/keuzes.md`) | ⬜ |
-| 2 | Testomgeving: 3 lokale WordPress-sites met Gravity Forms + testmailbox | ⬜ |
+| 1 | Keuzes maken en onderbouwen (`docs/keuzes.md`) | ✅ |
+| 2 | Testomgeving: 3 staging-sites met Gravity Forms + testmailbox | 🔄 |
 | 3 | Basis: projectopzet, opslag, instellingen via `.env` | ⬜ |
 | 4 | Interface: sites toevoegen, wijzigen, uitschakelen | ⬜ |
 | 5 | Formulier vinden: standaard `/contact/`, afwijkende URL, Gravity Forms herkennen, duidelijke melding bij onbekend formulier | ⬜ |
