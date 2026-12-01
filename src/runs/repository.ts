@@ -104,6 +104,28 @@ export function latestRunPerSite(db: Db): Map<number, TestRun> {
   return new Map(rows.map((run) => [run.site_id, run]));
 }
 
+/**
+ * Per site de laatste test van elke dag (lokale datum "JJJJ-MM-DD") in de afgelopen dagen.
+ * Voor de 30-dagenhistorie op het dashboard.
+ */
+export function dailyRunsPerSite(db: Db, days = 30): Map<number, Map<string, TestRun>> {
+  const runs = db
+    .prepare(
+      `SELECT * FROM test_runs
+       WHERE started_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-${Math.floor(days) + 1} days')
+       ORDER BY started_at ASC, id ASC`,
+    )
+    .all() as TestRun[];
+  const result = new Map<number, Map<string, TestRun>>();
+  for (const run of runs) {
+    const day = new Date(run.started_at).toLocaleDateString("sv-SE");
+    let perDay = result.get(run.site_id);
+    if (!perDay) result.set(run.site_id, (perDay = new Map()));
+    perDay.set(day, run); // latere test van dezelfde dag overschrijft de eerdere
+  }
+  return result;
+}
+
 /** Tests van de afgelopen dagen, nieuwste eerst. Zonder siteId: van alle sites. */
 export function listTestRuns(db: Db, options: { siteId?: number; days?: number } = {}): RunWithDomain[] {
   const { siteId, days = 30 } = options;

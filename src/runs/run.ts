@@ -61,6 +61,56 @@ export function runBadge(run: Pick<TestRun, "status" | "submit_outcome">): Badge
   }
 }
 
+export type Tone = Badge["tone"];
+
+/** Kleur van een test in overzichten: groen = gelukt, oranje = twijfel, rood = mislukt. */
+export function runTone(run: Pick<TestRun, "status" | "submit_outcome">): Tone {
+  return runBadge(run).tone;
+}
+
+export interface DayCell {
+  day: string; // JJJJ-MM-DD
+  tone: Tone | "none";
+  title: string; // tooltip, bijv. "28 nov: Verstuurd"
+}
+
+/** De laatste `days` dagen t/m vandaag (lokale tijd), oudste eerst. */
+export function lastDays(days = 30, now = new Date()): { key: string; label: string }[] {
+  const result: { key: string; label: string }[] = [];
+  for (let offset = days - 1; offset >= 0; offset--) {
+    const date = new Date(now);
+    date.setDate(now.getDate() - offset);
+    result.push({
+      key: date.toLocaleDateString("sv-SE"),
+      label: date.toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, ""),
+    });
+  }
+  return result;
+}
+
+/** Eén cel per dag: de uitkomst van de laatste test van die dag, of "none" als er niet getest is. */
+export function dayCells(
+  days: { key: string; label: string }[],
+  perDay: Map<string, Pick<TestRun, "status" | "submit_outcome">> | undefined,
+): DayCell[] {
+  return days.map(({ key, label }) => {
+    const run = perDay?.get(key);
+    return run
+      ? { day: key, tone: runTone(run), title: `${label}: ${runBadge(run).label}` }
+      : { day: key, tone: "none", title: `${label}: geen test` };
+  });
+}
+
+/** Korte samenvatting voor schermlezers, bijv. "30 dagen: 12 gelukt, 1 mislukt, 17 dagen zonder test". */
+export function daySummary(cells: DayCell[]): string {
+  const count = (tone: DayCell["tone"]) => cells.filter((c) => c.tone === tone).length;
+  const parts = [`${count("ok")} gelukt`];
+  if (count("warn")) parts.push(`${count("warn")} twijfel`);
+  if (count("bad")) parts.push(`${count("bad")} mislukt`);
+  parts.push(`${count("none")} dagen zonder test`);
+  return `${cells.length} dagen: ${parts.join(", ")}`;
+}
+
 export function submittedLabel(run: Pick<TestRun, "status" | "submit_outcome">): string {
   if (run.status === "running") return "…";
   switch (run.submit_outcome) {

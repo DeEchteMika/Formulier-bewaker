@@ -160,7 +160,9 @@ describe("webinterface", () => {
 
     const dashboard = await app.inject("/");
     expect(dashboard.body).toContain("Laatste test");
-    expect(dashboard.body).toMatch(/Verstuurd<\/span>\s*<span class="when">Vandaag/);
+    expect(dashboard.body).toMatch(/Verstuurd<\/span>\s*<div class="sub">Vandaag/);
+    expect(dashboard.body).toMatch(/aria-label="30 dagen: 1 gelukt, 29 dagen zonder test"/);
+    expect(dashboard.body).toMatch(/<span class="stat-value">1<\/span>\s*<span class="stat-label"><span class="dot ok"/);
 
     const detail = await app.inject(response.headers.location as string);
     expect(detail.body).toMatch(/PDK-FORMTEST-\d{4}-\d{2}-\d{2}-R\d+/);
@@ -169,6 +171,10 @@ describe("webinterface", () => {
     const history = await app.inject("/historie");
     expect(history.body).toContain("voorbeeld.nl");
     expect(history.body).toContain("Verstuurd");
+
+    const siteHistory = await app.inject(`/historie?site=${site!.id}`);
+    expect(siteHistory.body).toContain("Alle sites");
+    expect(siteHistory.body).not.toContain('<th scope="col">Site</th>');
   });
 
   it("escapet HTML in invoer", async () => {

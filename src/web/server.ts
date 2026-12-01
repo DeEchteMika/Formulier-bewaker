@@ -38,6 +38,7 @@ import {
 } from "../sites/validation.ts";
 import {
   createTestRun,
+  dailyRunsPerSite,
   getTestRunWithDomain,
   latestRunPerSite,
   listTestRuns,
@@ -46,10 +47,14 @@ import {
   testRunToday,
 } from "../runs/repository.ts";
 import {
+  dayCells,
+  daySummary,
   filledFieldsOf,
+  lastDays,
   mailLabel,
   runBadge,
   runReason,
+  runTone,
   STEP_LABELS,
   submittedLabel,
   TRIGGER_LABELS,
@@ -114,6 +119,14 @@ function siteView(site: Site) {
     details: checkDetailsOf(site),
     lastCheck: formatWhen(site.last_check_at),
   };
+}
+
+function sortRank(site: { enabled: 0 | 1; tone: string; lastRun: unknown }): number {
+  if (!site.enabled) return 4;
+  if (site.tone === "bad") return 0;
+  if (site.tone === "warn") return 1;
+  if (!site.lastRun) return 2;
+  return 3;
 }
 
 /** Alles wat de templates over een test nodig hebben. */
@@ -195,13 +208,33 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
   // Dashboard
   app.get<{ Querystring: { melding?: string; site?: string } }>("/", (request, reply) => {
     const latest = latestRunPerSite(db);
-    const sites = listSites(db).map((site) => {
-      const run = latest.get(site.id);
-      return {
-        ...siteView(site),
-        lastRun: run ? { ...run, badge: runBadge(run), when: formatWhen(run.started_at), reason: runReason(run) } : null,
-      };
-    });
+    const daily = dailyRunsPerSite(db, 30);
+    const days = lastDays(30);
+    const sites = listSites(db)
+      .map((site) => {
+        const run = latest.get(site.id);
+        const view = siteView(site);
+        const cells = dayCells(days, daily.get(site.id));
+        // Kleur van de rij: laatste test, of een formulierprobleem, of grijs (niet getest / uitgeschakeld).
+        const tone = !site.enabled ? "off" : run ? runTone(run) : view.formProblem ? view.formProblem.tone : "off";
+        return {
+          ...view,
+          tone,
+          days: cells,
+          daySummary: daySummary(cells),
+          lastRun: run ? { ...run, badge: runBadge(run), when: formatWhen(run.started_at), reason: runReason(run) } : null,
+        };
+      })
+      // Problemen bovenaan, dan niet getest, dan in orde, uitgeschakeld onderaan.
+      .sort((a, b) => sortRank(a) - sortRank(b) || a.domain.localeCompare(b.domain));
+
+    const active = sites.filter((s) => s.enabled);
+    const stats = {
+      active: active.length,
+      ok: active.filter((s) => s.lastRun && s.lastRun.badge.tone === "ok").length,
+      bad: active.filter((s) => s.lastRun && (s.lastRun.badge.tone === "bad" || s.lastRun.badge.tone === "warn")).length,
+      untested: active.filter((s) => !s.lastRun).length,
+    };
 
     let notice: string | null = null;
     const noticeFor = NOTICES[request.query.melding ?? ""];
@@ -210,7 +243,7 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
     if (request.query.melding === "deleted") notice = "De site en zijn testresultaten zijn verwijderd.";
 
     const busy = sites.some((s) => s.check_status === "running" || s.lastRun?.status === "running");
-    return render(reply, "./dashboard", { title: "Sites", sites, notice, refresh: busy ? 3 : null });
+    return render(reply, "./dashboard", { title: "Overzicht", sites, stats, notice, refresh: busy ? 3 : null });
   });
 
   // Site toevoegen
@@ -238,12 +271,17 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
     if (!site) return notFound(reply);
     const view = siteView(site);
     const noticeFor = NOTICES[request.query.melding ?? ""];
-    const runs = listTestRuns(db, { siteId: site.id }).map(runView);
+    const allRuns = listTestRuns(db, { siteId: site.id });
+    const runs = allRuns.slice(0, 10).map(runView); // de rest staat in de historie
     const running = runs.some((run) => run.status === "running");
+    const days = dayCells(lastDays(30), dailyRunsPerSite(db, 30).get(site.id));
     return render(reply, "./site", {
       title: site.domain,
       site: view,
       runs,
+      runCount: allRuns.length,
+      days,
+      daySummary: daySummary(days),
       roleLabels: ROLE_LABELS,
       notice: noticeFor ? noticeFor(site.domain) : null,
       refresh: site.check_status === "running" || running ? 3 : null,
@@ -285,11 +323,14 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
   });
 
   // Historie van alle sites
-  app.get("/historie", (_request, reply) => {
-    const runs = listTestRuns(db).map(runView);
+  app.get<{ Querystring: { site?: string } }>("/historie", (request, reply) => {
+    const siteId = parseId(request.query.site ?? "");
+    const site = siteId === null ? undefined : getSite(db, siteId);
+    const runs = listTestRuns(db, site ? { siteId: site.id } : {}).map(runView);
     return render(reply, "./history", {
-      title: "Historie",
+      title: site ? `Historie ${site.domain}` : "Historie",
       nav: "history",
+      site,
       runs,
       refresh: runs.some((run) => run.status === "running") ? 3 : null,
     });

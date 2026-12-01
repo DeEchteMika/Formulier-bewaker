@@ -1,6 +1,9 @@
 <% layout("./layout") %>
+<% if (it.site) { %><p class="back"><a href="/sites/<%= it.site.id %>">← <%= it.site.domain %></a></p><% } %>
 <div class="page-head">
-  <h1>Historie</h1>
-  <span class="muted">Afgelopen 30 dagen</span>
+  <div>
+    <h1>Historie<% if (it.site) { %> <span class="muted">· <%= it.site.domain %></span><% } %></h1>
+    <p class="meta">Afgelopen 30 dagen, nieuwste eerst<% if (it.site) { %> · <a href="/historie">Alle sites</a><% } %></p>
+  </div>
 </div>
-<%~ include("./runs-table", { runs: it.runs, showSite: true }) %>
+<%~ include("./runs-table", { runs: it.runs, showSite: !it.site }) %>

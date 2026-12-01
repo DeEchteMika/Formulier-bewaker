@@ -55,7 +55,7 @@ Start de tool met `npm start` en open **http://localhost:3000** in je browser. H
 | Frequentie | Alleen werkdagen (standaard), dagelijks, of alleen handmatig (geen planning). Nooit vaker dan één keer per dag. |
 | Actief | Uitvinken = de site wordt niet meer getest. De historie blijft bewaard. |
 
-**Overzicht:** het dashboard toont per site de uitkomst van de laatste test en de planning. Klik op een rij voor de sitepagina. Een probleem met het formulier (bijv. geen formulier gevonden) staat onder de domeinnaam.
+**Overzicht:** bovenaan staat hoeveel actieve sites er zijn en bij hoeveel de laatste test gelukt of mislukt is. De tabel toont per site de laatste test, de **afgelopen 30 dagen** (één staafje per dag: groen = gelukt, oranje = twijfel, rood = mislukt, grijs = geen test; beweeg erover voor de datum) en de planning. Sites met een probleem staan bovenaan. Klik op een rij voor de sitepagina.
 
 **Wijzigen of uitschakelen:** via **Wijzigen** op de sitepagina; uitschakelen = het vinkje **Actief** uitzetten. Een uitgeschakelde site toont op de sitepagina een knop **Inschakelen**.
 

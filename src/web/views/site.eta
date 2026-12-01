@@ -1,6 +1,6 @@
 <% layout("./layout") %>
 <% const s = it.site; const d = s.details; %>
-<p class="back"><a href="/">← Sites</a></p>
+<p class="back"><a href="/">← Overzicht</a></p>
 
 <div class="page-head">
   <div>
@@ -28,8 +28,14 @@
 <% } %>
 
 <section class="section">
-  <h2>Tests</h2>
+  <div class="section-head">
+    <h2>Tests</h2>
+    <%~ include("./day-bars", { days: it.days, summary: it.daySummary, size: "large" }) %>
+  </div>
   <%~ include("./runs-table", { runs: it.runs, showSite: false }) %>
+  <% if (it.runCount > it.runs.length) { %>
+  <p class="more"><a href="/historie?site=<%= s.id %>">Alle <%= it.runCount %> tests van de afgelopen 30 dagen →</a></p>
+  <% } %>
 </section>
 
 <section class="section">

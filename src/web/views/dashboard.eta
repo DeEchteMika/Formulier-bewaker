@@ -1,6 +1,6 @@
 <% layout("./layout") %>
 <div class="page-head">
-  <h1>Sites</h1>
+  <h1>Overzicht</h1>
   <a class="button primary" href="/sites/new">+ Site toevoegen</a>
 </div>
 
@@ -15,12 +15,32 @@
   <a class="button primary" href="/sites/new">+ Site toevoegen</a>
 </div>
 <% } else { %>
+<ul class="stats" aria-label="Samenvatting">
+  <li class="stat">
+    <span class="stat-value"><%= it.stats.active %></span>
+    <span class="stat-label">Actieve sites</span>
+  </li>
+  <li class="stat <%= it.stats.ok ? 'ok' : '' %>">
+    <span class="stat-value"><%= it.stats.ok %></span>
+    <span class="stat-label"><span class="dot ok" aria-hidden="true"></span>Laatste test gelukt</span>
+  </li>
+  <li class="stat <%= it.stats.bad ? 'bad' : '' %>">
+    <span class="stat-value"><%= it.stats.bad %></span>
+    <span class="stat-label"><span class="dot bad" aria-hidden="true"></span>Mislukt of twijfel</span>
+  </li>
+  <li class="stat">
+    <span class="stat-value"><%= it.stats.untested %></span>
+    <span class="stat-label"><span class="dot off" aria-hidden="true"></span>Nog niet getest</span>
+  </li>
+</ul>
+
 <div class="table-wrap">
-  <table class="list">
+  <table class="list sites">
     <thead>
       <tr>
         <th scope="col">Site</th>
         <th scope="col">Laatste test</th>
+        <th scope="col" class="col-days">Afgelopen 30 dagen</th>
         <th scope="col">Planning</th>
       </tr>
     </thead>
@@ -28,27 +48,41 @@
       <% it.sites.forEach(function (site) { %>
       <tr class="row-link<%= site.enabled ? '' : ' is-disabled' %>">
         <td>
-          <a class="row-anchor strong" href="/sites/<%= site.id %>"><%= site.domain %></a>
-          <% if (site.check_status === "running") { %>
-            <div class="sub">Formulier controleren…</div>
-          <% } else if (site.formProblem) { %>
-            <div class="sub text-<%= site.formProblem.tone %>"><%= site.formProblem.label %></div>
-          <% } else { %>
-            <div class="sub"><%= site.formLabel %></div>
-          <% } %>
+          <div class="site-cell">
+            <span class="dot <%= site.tone %>" aria-hidden="true"></span>
+            <div>
+              <a class="row-anchor strong" href="/sites/<%= site.id %>"><%= site.domain %></a>
+              <% if (site.check_status === "running" || site.lastRun?.status === "running") { %>
+                <div class="sub">Bezig…</div>
+              <% } else if (site.lastRun && site.lastRun.reason) { %>
+                <div class="sub text-<%= site.lastRun.badge.tone %> reason"><%= site.lastRun.reason %></div>
+              <% } else if (site.formProblem) { %>
+                <div class="sub text-<%= site.formProblem.tone %>"><%= site.formProblem.label %></div>
+              <% } else { %>
+                <div class="sub"><%= site.formLabel %></div>
+              <% } %>
+            </div>
+          </div>
         </td>
         <td>
           <% if (site.lastRun) { %>
             <span class="badge <%= site.lastRun.badge.tone %>"><%= site.lastRun.badge.label %></span>
-            <span class="when"><%= site.lastRun.when %></span>
+            <div class="sub"><%= site.lastRun.when %></div>
           <% } else { %>
             <span class="muted">Nog niet getest</span>
           <% } %>
         </td>
+        <td class="col-days"><%~ include("./day-bars", { days: site.days, summary: site.daySummary }) %></td>
         <td class="<%= site.enabled ? '' : 'muted' %>"><%= site.planning %></td>
       </tr>
       <% }) %>
     </tbody>
   </table>
 </div>
+<p class="legend" aria-hidden="true">
+  <span><span class="day ok"></span> gelukt</span>
+  <span><span class="day warn"></span> twijfel</span>
+  <span><span class="day bad"></span> mislukt</span>
+  <span><span class="day none"></span> geen test</span>
+</p>
 <% } %>

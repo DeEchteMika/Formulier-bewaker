@@ -1,0 +1,6 @@
+<%
+  /* 30-dagenhistorie: één staafje per dag. Gebruik: include("./day-bars", { days, summary, size }) */
+%>
+<span class="day-bars<%= it.size === 'large' ? ' large' : '' %>" role="img" aria-label="<%= it.summary %>">
+  <% it.days.forEach(function (d) { %><span class="day <%= d.tone %>" title="<%= d.title %>"></span><% }) %>
+</span>
