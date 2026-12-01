@@ -16,7 +16,31 @@ Lokale tool die automatisch testinzendingen verstuurt via de contactformulieren 
 
 ## Installatie
 
-_Volgt._
+**Nodig:** [Node.js 24 (LTS)](https://nodejs.org/) en Git.
+
+```bash
+git clone https://github.com/DeEchteMika/Formulier-bewaker.git
+cd Formulier-bewaker
+npm install
+cp .env.example .env   # Windows (PowerShell): Copy-Item .env.example .env
+```
+
+Vul daarna `.env` in (zie [Instellingen](#instellingen)) en start de tool:
+
+```bash
+npm start
+```
+
+_De installatie wordt aangevuld zodra de browser (Playwright) en de webinterface erbij komen._
+
+## Voor ontwikkelaars
+
+| Commando | Wat het doet |
+|---|---|
+| `npm start` | Start de tool |
+| `npm run dev` | Start de tool en herstart bij elke wijziging in de code |
+| `npm run check` | Controleert de TypeScript-types |
+| `npm test` | Draait de automatische tests |
 
 ## Gebruik
 
@@ -24,7 +48,9 @@ _Volgt._
 
 ## Instellingen
 
-Inloggegevens en API-sleutels staan in een `.env`-bestand dat niet in versiebeheer zit. Kopieer `.env.example` naar `.env` en vul de waarden in.
+Inloggegevens en API-sleutels staan in een `.env`-bestand dat niet in versiebeheer zit. Kopieer `.env.example` naar `.env` en vul de waarden in; in `.env.example` staat per instelling wat hij doet. Een lege regel gebruikt de standaardwaarde.
+
+Bij het opstarten controleert de tool alle instellingen. Klopt er iets niet, dan stopt hij met een melding welke instelling fout is.
 
 ## Gemiste tests
 

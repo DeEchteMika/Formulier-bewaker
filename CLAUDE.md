@@ -2,6 +2,17 @@
 
 Lokale tool die contactformulieren op klantsites test (zie `docs/opdracht.md`).
 
+## Belangrijk
+
+- **De tool doet het werk, niet Claude.** Claude controleert sites niet handmatig. Formulieren zoeken, invullen, versturen en het resultaat tonen doet de tool zelf; het resultaat moet zichtbaar zijn op een plek die de gebruiker kan bekijken (overzichtspagina / meldingen).
+
+## Techniek
+
+- TypeScript op Node 24, direct uitgevoerd (geen bouwstap). Imports met `.ts`-extensie. Geen `enum`/`namespace` (erasableSyntaxOnly).
+- Code (namen van variabelen, functies, tabellen) in het Engels; commentaar, foutmeldingen en interface in het Nederlands.
+- Commando's: `npm start`, `npm run dev`, `npm run check` (types), `npm test` (Vitest).
+- Database: SQLite in `data/` (niet in git). Structuur wijzigen = nieuwe migratie onderaan `src/db/migrations.ts`, bestaande nooit aanpassen.
+
 ## Werkwijze
 
 - We werken stap voor stap volgens `docs/plan.md`. Begin een nieuwe stap pas na akkoord van de gebruiker en werk de status in het plan bij.
