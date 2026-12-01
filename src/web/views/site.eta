@@ -1,0 +1,91 @@
+<% layout("./layout") %>
+<% const s = it.site; const d = s.details; %>
+<p class="back"><a href="/">← Terug naar overzicht</a></p>
+
+<div class="page-head">
+  <h1><%= s.domain %></h1>
+  <div class="head-actions">
+    <a class="button" href="/sites/<%= s.id %>/edit">Wijzigen</a>
+    <form method="post" action="/sites/<%= s.id %>/check">
+      <button type="submit" class="button primary" <%= s.check_status === "running" ? "disabled" : "" %>>Nu controleren</button>
+    </form>
+  </div>
+</div>
+
+<% if (it.notice) { %>
+<p class="notice" role="status"><%= it.notice %></p>
+<% } %>
+
+<section class="panel">
+  <dl class="facts">
+    <dt>Formulier-URL</dt>
+    <dd><a href="<%= s.formUrl %>" target="_blank" rel="noopener"><%= s.formUrl %></a><% if (!s.form_url) { %> <span class="muted small">(standaard)</span><% } %></dd>
+    <dt>Planning</dt>
+    <dd><%= s.scheduleLabel %></dd>
+    <dt>Status</dt>
+    <dd><span class="status <%= s.enabled ? 'on' : 'off' %>"><%= s.enabled ? 'Actief' : 'Uit' %></span></dd>
+  </dl>
+</section>
+
+<section class="panel">
+  <h2>Formuliercontrole</h2>
+  <p class="check-line">
+    <span class="badge <%= s.badge.tone %>"><%= s.badge.label %></span>
+    <% if (s.lastCheck && s.check_status !== "running") { %><span class="muted small">Laatst gecontroleerd: <%= s.lastCheck %></span><% } %>
+  </p>
+
+  <% if (s.check_status === "running") { %>
+    <p class="muted">De tool opent de pagina in een onzichtbare browser. Deze pagina ververst vanzelf.</p>
+  <% } else if (!s.check_status) { %>
+    <p class="muted">Deze site is nog niet gecontroleerd. Klik op "Nu controleren".</p>
+  <% } else { %>
+    <p class="check-message"><%= s.check_message %></p>
+
+    <% if (d && d.warnings.length > 0) { %>
+    <div class="callout warn">
+      <strong>Aandachtspunten</strong>
+      <ul><% d.warnings.forEach(function (w) { %><li><%= w %></li><% }) %></ul>
+    </div>
+    <% } %>
+
+    <% if (d && d.fields.length > 0) { %>
+    <h3>Gevonden velden<% if (d.formTitle) { %> in "<%= d.formTitle %>"<% } %></h3>
+    <div class="table-wrap">
+      <table class="fields">
+        <thead><tr><th scope="col">Veld</th><th scope="col">Type</th><th scope="col">Verplicht</th><th scope="col">Kan de tool invullen?</th></tr></thead>
+        <tbody>
+          <% d.fields.forEach(function (f) { %>
+          <tr>
+            <td><%= f.label || f.id %></td>
+            <td><code><%= f.type %></code></td>
+            <td><%= f.required ? "Ja" : "Nee" %></td>
+            <td><% if (f.type === "captcha") { %><span class="muted">Captcha</span><% } else if (f.fillable) { %>Ja<% } else { %><strong class="text-bad">Nee</strong><% } %></td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
+
+    <% if (d) { %>
+    <h3>Spambeveiliging</h3>
+    <% if (d.spamProtection.length > 0) { %>
+      <ul><% d.spamProtection.forEach(function (p) { %><li><%= p %></li><% }) %></ul>
+    <% } else { %>
+      <p class="muted">Geen captcha of honeypot gevonden. (Akismet werkt op de server en is van buitenaf niet te zien.)</p>
+    <% } %>
+
+    <% if (d.finalUrl && d.finalUrl !== d.requestedUrl) { %>
+    <p class="muted small">Gevraagd: <%= d.requestedUrl %> · Uitgekomen op: <%= d.finalUrl %></p>
+    <% } %>
+    <% } %>
+
+    <% if (s.check_screenshot) { %>
+    <h3>Wat de tool zag</h3>
+    <a href="/screenshots/<%= s.check_screenshot %>" target="_blank" rel="noopener" class="screenshot">
+      <img src="/screenshots/<%= s.check_screenshot %>" alt="Screenshot van <%= s.formUrl %> tijdens de laatste controle" loading="lazy">
+    </a>
+    <p class="muted small">Klik om op volledige grootte te openen.</p>
+    <% } %>
+  <% } %>
+</section>

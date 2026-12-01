@@ -1,13 +1,23 @@
-// De webinterface: dashboard en sites toevoegen, wijzigen en aan/uit zetten.
+// De webinterface: dashboard, sitepagina en sites toevoegen, wijzigen en aan/uit zetten.
 
+import { readFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import formbody from "@fastify/formbody";
 import { Eta } from "eta";
 import Fastify, { type FastifyInstance, type FastifyReply } from "fastify";
 import type { Db } from "../db/database.ts";
 import { createSite, DuplicateDomainError, getSite, listSites, setSiteEnabled, updateSite } from "../sites/repository.ts";
-import { formUrlFor, formUrlLabel, scheduleLabel, type Site } from "../sites/site.ts";
+import {
+  checkBadge,
+  checkDetailsOf,
+  formatDateTime,
+  formUrlFor,
+  formUrlLabel,
+  scheduleLabel,
+  type Site,
+} from "../sites/site.ts";
 import {
   DEFAULT_VALUES,
   type FieldErrors,
@@ -19,13 +29,22 @@ import {
 const viewsDir = fileURLToPath(new URL("./views", import.meta.url));
 const stylesheet = readFileSync(new URL("./public/style.css", import.meta.url), "utf8");
 
-/** Meldingen bovenaan het dashboard na een actie (via ?melding=...). */
+/** Meldingen bovenaan een pagina na een actie (via ?melding=...). */
 const NOTICES: Record<string, (domain: string) => string> = {
-  added: (d) => `${d} is toegevoegd.`,
+  added: (d) => `${d} is toegevoegd. De tool controleert nu of er een formulier staat.`,
   updated: (d) => `${d} is gewijzigd.`,
+  updated_check: (d) => `${d} is gewijzigd. De formulier-URL is veranderd, dus de tool controleert opnieuw.`,
   enabled: (d) => `${d} is ingeschakeld.`,
   disabled: (d) => `${d} is uitgeschakeld. De historie blijft bewaard.`,
+  check: (d) => `Formuliercontrole voor ${d} gestart.`,
 };
+
+export interface ServerOptions {
+  /** Start een formuliercontrole op de achtergrond. */
+  requestCheck?: (siteId: number) => void;
+  /** Map met screenshots van de formuliercontrole. */
+  screenshotDir?: string;
+}
 
 type IdParams = { Params: { id: string } };
 
@@ -46,7 +65,21 @@ function valuesFromSite(site: Site): FormValues {
   };
 }
 
-export async function buildServer(db: Db): Promise<FastifyInstance> {
+/** Alles wat de templates over een site nodig hebben. */
+function siteView(site: Site) {
+  return {
+    ...site,
+    formUrl: formUrlFor(site),
+    formLabel: formUrlLabel(site),
+    scheduleLabel: scheduleLabel(site),
+    badge: checkBadge(site),
+    details: checkDetailsOf(site),
+    lastCheck: formatDateTime(site.last_check_at),
+  };
+}
+
+export async function buildServer(db: Db, options: ServerOptions = {}): Promise<FastifyInstance> {
+  const { requestCheck = () => {}, screenshotDir } = options;
   const app = Fastify({ logger: false });
   await app.register(formbody);
 
@@ -71,6 +104,7 @@ export async function buildServer(db: Db): Promise<FastifyInstance> {
         values,
         errors,
         action: site ? `/sites/${site.id}` : "/sites",
+        back: site ? `/sites/${site.id}` : "/",
       },
       status,
     );
@@ -80,23 +114,36 @@ export async function buildServer(db: Db): Promise<FastifyInstance> {
     return render(reply, "./not-found", { title: "Niet gevonden" }, 404);
   }
 
+  function findSite(rawId: string): Site | undefined {
+    const id = parseId(rawId);
+    return id === null ? undefined : getSite(db, id);
+  }
+
   app.get("/style.css", (_request, reply) => reply.type("text/css; charset=utf-8").send(stylesheet));
+
+  // Screenshots van de formuliercontrole
+  app.get<{ Params: { file: string } }>("/screenshots/:file", async (request, reply) => {
+    const { file } = request.params;
+    if (!screenshotDir || !/^[\w-]+\.jpg$/.test(file)) return notFound(reply);
+    try {
+      const image = await readFile(path.join(screenshotDir, file));
+      return reply.type("image/jpeg").send(image);
+    } catch {
+      return notFound(reply);
+    }
+  });
 
   // Dashboard
   app.get<{ Querystring: { melding?: string; site?: string } }>("/", (request, reply) => {
-    const sites = listSites(db).map((site) => ({
-      ...site,
-      formUrl: formUrlFor(site),
-      formLabel: formUrlLabel(site),
-      scheduleLabel: scheduleLabel(site),
-    }));
+    const sites = listSites(db).map(siteView);
 
     let notice: string | null = null;
     const noticeFor = NOTICES[request.query.melding ?? ""];
     const noticeSite = sites.find((s) => String(s.id) === request.query.site);
     if (noticeFor && noticeSite) notice = noticeFor(noticeSite.domain);
 
-    return render(reply, "./dashboard", { title: "Sites", sites, notice });
+    const busy = sites.some((s) => s.check_status === "running");
+    return render(reply, "./dashboard", { title: "Sites", sites, notice, refresh: busy ? 3 : null });
   });
 
   // Site toevoegen
@@ -108,6 +155,7 @@ export async function buildServer(db: Db): Promise<FastifyInstance> {
     if (!parsed.ok) return renderForm(reply, { values, errors: parsed.errors }, 400);
     try {
       const id = createSite(db, parsed.value);
+      requestCheck(id); // nieuwe site: direct kijken of er een formulier staat
       return reply.redirect(`/?melding=added&site=${id}`, 303);
     } catch (error) {
       if (error instanceof DuplicateDomainError) {
@@ -117,17 +165,36 @@ export async function buildServer(db: Db): Promise<FastifyInstance> {
     }
   });
 
+  // Sitepagina met de uitkomst van de formuliercontrole
+  app.get<IdParams & { Querystring: { melding?: string } }>("/sites/:id", (request, reply) => {
+    const site = findSite(request.params.id);
+    if (!site) return notFound(reply);
+    const view = siteView(site);
+    const noticeFor = NOTICES[request.query.melding ?? ""];
+    return render(reply, "./site", {
+      title: site.domain,
+      site: view,
+      notice: noticeFor ? noticeFor(site.domain) : null,
+      refresh: site.check_status === "running" ? 3 : null,
+    });
+  });
+
+  app.post<IdParams>("/sites/:id/check", (request, reply) => {
+    const site = findSite(request.params.id);
+    if (!site) return notFound(reply);
+    requestCheck(site.id);
+    return reply.redirect(`/sites/${site.id}?melding=check`, 303);
+  });
+
   // Site wijzigen
   app.get<IdParams>("/sites/:id/edit", (request, reply) => {
-    const id = parseId(request.params.id);
-    const site = id === null ? undefined : getSite(db, id);
+    const site = findSite(request.params.id);
     if (!site) return notFound(reply);
     return renderForm(reply, { site, values: valuesFromSite(site) });
   });
 
   app.post<IdParams>("/sites/:id", (request, reply) => {
-    const id = parseId(request.params.id);
-    const site = id === null ? undefined : getSite(db, id);
+    const site = findSite(request.params.id);
     if (!site) return notFound(reply);
 
     const values = formValuesFrom(request.body);
@@ -135,7 +202,10 @@ export async function buildServer(db: Db): Promise<FastifyInstance> {
     if (!parsed.ok) return renderForm(reply, { site, values, errors: parsed.errors }, 400);
     try {
       updateSite(db, site.id, parsed.value);
-      return reply.redirect(`/?melding=updated&site=${site.id}`, 303);
+      const urlChanged =
+        formUrlFor(site) !== formUrlFor({ domain: parsed.value.domain, form_url: parsed.value.formUrl });
+      if (urlChanged) requestCheck(site.id);
+      return reply.redirect(`/sites/${site.id}?melding=${urlChanged ? "updated_check" : "updated"}`, 303);
     } catch (error) {
       if (error instanceof DuplicateDomainError) {
         return renderForm(reply, { site, values, errors: { domain: error.message } }, 409);
@@ -146,8 +216,7 @@ export async function buildServer(db: Db): Promise<FastifyInstance> {
 
   // Site aan/uit zetten
   app.post<IdParams>("/sites/:id/toggle", (request, reply) => {
-    const id = parseId(request.params.id);
-    const site = id === null ? undefined : getSite(db, id);
+    const site = findSite(request.params.id);
     if (!site) return notFound(reply);
     const enable = !site.enabled;
     setSiteEnabled(db, site.id, enable);

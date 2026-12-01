@@ -29,14 +29,19 @@
     <tbody>
       <% it.sites.forEach(function (site) { %>
       <tr class="<%= site.enabled ? '' : 'is-disabled' %>">
-        <td class="domain"><a href="/sites/<%= site.id %>/edit"><%= site.domain %></a></td>
+        <td class="domain"><a href="/sites/<%= site.id %>"><%= site.domain %></a></td>
         <td>
           <a href="<%= site.formUrl %>" target="_blank" rel="noopener"><%= site.formLabel %></a>
           <% if (site.form_url) { %><span class="tag">afwijkend</span><% } %>
+          <div class="check-line">
+            <span class="badge <%= site.badge.tone %>"><%= site.badge.label %></span>
+            <% if (site.lastCheck && site.check_status !== "running") { %><span class="muted small"><%= site.lastCheck %></span><% } %>
+          </div>
         </td>
         <td><%= site.scheduleLabel %></td>
         <td><span class="status <%= site.enabled ? 'on' : 'off' %>"><%= site.enabled ? 'Actief' : 'Uit' %></span></td>
         <td class="actions">
+          <a href="/sites/<%= site.id %>">Details</a>
           <a href="/sites/<%= site.id %>/edit">Wijzigen</a>
           <form method="post" action="/sites/<%= site.id %>/toggle">
             <button type="submit" class="link"><%= site.enabled ? 'Uitschakelen' : 'Inschakelen' %></button>

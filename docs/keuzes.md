@@ -165,7 +165,7 @@ Deze voordelen wegen minder zwaar: `async/await` is standaard in modern JavaScri
 ### 10. Installatie: npm
 
 - **Moet kunnen:** met de README op een andere computer te installeren.
-- **Keuze:** npm (zit bij Node). `npm install` installeert alle libraries; `npx playwright install chromium` haalt de browser op.
+- **Keuze:** npm (zit bij Node). `npm install` installeert alle libraries en haalt daarna automatisch de Chromium-browser voor Playwright op (`postinstall`-script).
 - **Waarom:** geen extra tool nodig; de exacte versies liggen vast in `package-lock.json`, waardoor een andere computer dezelfde versies krijgt.
 - **Afgewogen alternatieven:** *pnpm:* sneller, maar een extra tool om te installeren.
 

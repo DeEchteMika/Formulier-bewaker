@@ -25,13 +25,13 @@ npm install
 cp .env.example .env   # Windows (PowerShell): Copy-Item .env.example .env
 ```
 
+`npm install` haalt ook de onzichtbare Chrome-browser op waarmee de tool formulieren opent (± 200 MB, eenmalig).
+
 Vul daarna `.env` in (zie [Instellingen](#instellingen)) en start de tool:
 
 ```bash
 npm start
 ```
-
-_De installatie wordt aangevuld zodra de browser (Playwright) en de webinterface erbij komen._
 
 ## Voor ontwikkelaars
 
@@ -56,6 +56,22 @@ Start de tool met `npm start` en open **http://localhost:3000** in je browser. H
 | Actief | Uitvinken = de site wordt niet meer getest. De historie blijft bewaard. |
 
 **Wijzigen of uitschakelen:** via **Wijzigen** of **Uitschakelen** in het overzicht.
+
+### Formuliercontrole
+
+Na het toevoegen van een site, of als de formulier-URL verandert, opent de tool de pagina in een onzichtbare browser en kijkt wat er staat. Zelf opnieuw laten controleren kan met **Nu controleren** op de sitepagina (klik op het domein).
+
+| Uitkomst | Betekenis |
+|---|---|
+| Gravity Forms gevonden | Het formulier wordt herkend; de sitepagina toont de velden en of de tool ze kan invullen. |
+| Gravity Forms, met aandachtspunten | Herkend, maar er is iets dat de test kan blokkeren (captcha, verplicht veld dat de tool niet kan invullen, meerdere pagina's). |
+| Onbekend formulier | Er staat een formulier, maar geen Gravity Forms. De tool vult het **niet** in en gokt niet. |
+| Geen formulier gevonden | Op deze URL staat geen contactformulier. Stel een afwijkende formulier-URL in. |
+| Pagina niet bereikbaar | Bijv. 404, wachtwoord nodig, domein bestaat niet, geen antwoord binnen 30 seconden. |
+
+De sitepagina toont ook de gevonden spambeveiliging en een **screenshot** van wat de tool zag. Zoek-, inlog- en nieuwsbriefformulieren (één veld) tellen niet als contactformulier.
+
+Bezoeken van de tool zijn in de serverlogs van een site herkenbaar aan `PDK-Formulier-bewaker` in de user-agent.
 
 ## Instellingen
 

@@ -5,7 +5,7 @@
   // Attributen voor een veld met (mogelijk) een foutmelding.
   const invalid = (name) => e[name] ? ` aria-invalid="true" aria-describedby="${name}-error"` : "";
 %>
-<p class="back"><a href="/">← Terug naar overzicht</a></p>
+<p class="back"><a href="<%= it.back %>">← Terug</a></p>
 <h1><%= it.title %></h1>
 
 <% if (Object.keys(e).length > 0) { %>
@@ -79,6 +79,6 @@
 
   <div class="form-actions">
     <button type="submit" class="button primary"><%= it.site ? "Wijzigingen opslaan" : "Site toevoegen" %></button>
-    <a href="/" class="button">Annuleren</a>
+    <a href="<%= it.back %>" class="button">Annuleren</a>
   </div>
 </form>

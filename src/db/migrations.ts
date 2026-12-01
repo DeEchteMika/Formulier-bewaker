@@ -38,4 +38,13 @@ export const migrations: string[] = [
 
   CREATE INDEX idx_test_runs_site_started ON test_runs (site_id, started_at);
   `,
+
+  // 2: resultaat van de laatste formuliercontrole per site (stap 5)
+  `
+  ALTER TABLE sites ADD COLUMN check_status TEXT;      -- 'running', 'gravity_forms', 'unknown_form', 'no_form', 'page_error', 'error'
+  ALTER TABLE sites ADD COLUMN check_message TEXT;     -- leesbare uitkomst
+  ALTER TABLE sites ADD COLUMN check_details TEXT;     -- JSON: gevonden velden, spambeveiliging, waarschuwingen
+  ALTER TABLE sites ADD COLUMN check_screenshot TEXT;  -- bestandsnaam in data/screenshots
+  ALTER TABLE sites ADD COLUMN last_check_at TEXT;
+  `,
 ];

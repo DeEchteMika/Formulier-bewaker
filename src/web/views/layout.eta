@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= it.title %> · Formulier-bewaker</title>
+  <% if (it.refresh) { %><meta http-equiv="refresh" content="<%= it.refresh %>"><% } %>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>

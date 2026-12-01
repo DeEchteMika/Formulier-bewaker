@@ -1,7 +1,8 @@
 // Sites opslaan en ophalen uit de database.
 
 import type { Db } from "../db/database.ts";
-import type { Site } from "./site.ts";
+import type { CheckDetails } from "../forms/check.ts";
+import type { Site, SiteCheckStatus } from "./site.ts";
 import type { SiteInput } from "./validation.ts";
 
 export class DuplicateDomainError extends Error {
@@ -74,6 +75,42 @@ export function updateSite(db: Db, id: number, input: SiteInput): boolean {
     if (isUniqueViolation(error)) throw new DuplicateDomainError(input.domain);
     throw error;
   }
+}
+
+/** Markeert dat er een formuliercontrole loopt (zichtbaar als "bezig" in de interface). */
+export function markCheckRunning(db: Db, id: number): void {
+  db.prepare("UPDATE sites SET check_status = 'running' WHERE id = ?").run(id);
+}
+
+/** Slaat de uitkomst van een formuliercontrole op. */
+export function saveCheckResult(
+  db: Db,
+  id: number,
+  result: { status: SiteCheckStatus; message: string; details: CheckDetails | null; screenshot: string | null },
+): void {
+  db.prepare(
+    `UPDATE sites SET check_status = ?, check_message = ?, check_details = ?, check_screenshot = ?,
+       last_check_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+     WHERE id = ?`,
+  ).run(result.status, result.message, result.details ? JSON.stringify(result.details) : null, result.screenshot, id);
+}
+
+/** Controles die nog "bezig" stonden toen de tool stopte, krijgen een duidelijke status. */
+export function resetInterruptedChecks(db: Db): number {
+  return db
+    .prepare(
+      `UPDATE sites SET check_status = 'error',
+         check_message = 'Controle onderbroken omdat de tool werd gestopt. Klik op "Nu controleren".'
+       WHERE check_status = 'running'`,
+    )
+    .run().changes;
+}
+
+/** Sites waarvan het formulier nog nooit gecontroleerd is. */
+export function listUncheckedSiteIds(db: Db): number[] {
+  return (db.prepare("SELECT id FROM sites WHERE check_status IS NULL ORDER BY id").all() as { id: number }[]).map(
+    (row) => row.id,
+  );
 }
 
 /** Zet een site aan of uit. De testhistorie blijft bewaard. Geeft false als de site niet bestaat. */

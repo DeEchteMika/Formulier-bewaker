@@ -11,6 +11,7 @@ Lokale tool die contactformulieren op klantsites test (zie `docs/opdracht.md`).
 - TypeScript op Node 24, direct uitgevoerd (geen bouwstap). Imports met `.ts`-extensie. Geen `enum`/`namespace` (erasableSyntaxOnly).
 - Code (namen van variabelen, functies, tabellen) in het Engels; commentaar, foutmeldingen en interface in het Nederlands.
 - Commando's: `npm start`, `npm run dev`, `npm run check` (types), `npm test` (Vitest).
+- Playwright-code die in de browser draait (`page.evaluate`) staat in `src/forms/analyze-page.ts` en mag niets van buiten de functie gebruiken.
 - Database: SQLite in `data/` (niet in git). Structuur wijzigen = nieuwe migratie onderaan `src/db/migrations.ts`, bestaande nooit aanpassen.
 
 ## Werkwijze

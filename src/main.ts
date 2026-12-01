@@ -1,9 +1,12 @@
-// Startpunt van de Formulier-bewaker: instellingen, database en webinterface.
+// Startpunt van de Formulier-bewaker: instellingen, database, formuliercontrole en webinterface.
 // Later start hier ook de planner.
 
 import path from "node:path";
 import { ConfigError, loadConfig } from "./config.ts";
 import { openDatabase } from "./db/database.ts";
+import { closeBrowser } from "./forms/browser.ts";
+import { createSiteChecker } from "./forms/site-checker.ts";
+import { listUncheckedSiteIds, resetInterruptedChecks } from "./sites/repository.ts";
 import { buildServer } from "./web/server.ts";
 
 // Alleen bereikbaar vanaf deze computer, niet vanaf het netwerk. Daardoor is geen inlog nodig.
@@ -11,10 +14,15 @@ const HOST = "127.0.0.1";
 
 async function main(): Promise<void> {
   const config = loadConfig();
-  const dbFile = path.resolve(config.DATA_DIR, "formulier-bewaker.db");
+  const dataDir = path.resolve(config.DATA_DIR);
+  const dbFile = path.join(dataDir, "formulier-bewaker.db");
+  const screenshotDir = path.join(dataDir, "screenshots");
   const db = openDatabase(dbFile);
 
-  const app = await buildServer(db);
+  resetInterruptedChecks(db);
+  const checker = createSiteChecker(db, screenshotDir);
+
+  const app = await buildServer(db, { requestCheck: (id) => checker.request(id), screenshotDir });
   await app.listen({ host: HOST, port: config.PORT });
 
   console.log("Formulier-bewaker gestart.");
@@ -22,8 +30,15 @@ async function main(): Promise<void> {
   console.log(`  Database:  ${dbFile}`);
   console.log("Stoppen: Ctrl+C");
 
+  // Sites die nog nooit gecontroleerd zijn (bijv. toegevoegd vóór deze functie) nu alsnog controleren.
+  for (const id of listUncheckedSiteIds(db)) checker.request(id);
+
+  let stopping = false;
   const stop = async () => {
+    if (stopping) return;
+    stopping = true;
     await app.close();
+    await closeBrowser();
     db.close();
     process.exit(0);
   };

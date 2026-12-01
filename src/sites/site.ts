@@ -1,7 +1,11 @@
 // Een site zoals hij in de database staat, plus hulpfuncties om hem te tonen.
 
+import type { CheckDetails, CheckStatus } from "../forms/check.ts";
+
 export type ScheduleType = "fixed" | "window";
 export type Frequency = "daily" | "weekdays";
+/** Status van de formuliercontrole: de uitkomst, of 'running' (bezig) / 'error' (controle zelf mislukt). */
+export type SiteCheckStatus = CheckStatus | "running" | "error";
 
 export interface Site {
   id: number;
@@ -16,6 +20,53 @@ export interface Site {
   next_run_at: string | null;
   created_at: string;
   updated_at: string;
+  check_status: SiteCheckStatus | null;
+  check_message: string | null;
+  check_details: string | null; // JSON van CheckDetails
+  check_screenshot: string | null;
+  last_check_at: string | null;
+}
+
+export function checkDetailsOf(site: Pick<Site, "check_details">): CheckDetails | null {
+  if (!site.check_details) return null;
+  try {
+    return JSON.parse(site.check_details) as CheckDetails;
+  } catch {
+    return null;
+  }
+}
+
+export interface Badge {
+  label: string;
+  tone: "ok" | "warn" | "bad" | "off" | "busy";
+}
+
+/** Korte status van de formuliercontrole voor het dashboard. */
+export function checkBadge(site: Pick<Site, "check_status" | "check_details">): Badge {
+  switch (site.check_status) {
+    case "running":
+      return { label: "Bezig met controleren…", tone: "busy" };
+    case "gravity_forms":
+      return (checkDetailsOf(site)?.warnings.length ?? 0) > 0
+        ? { label: "Gravity Forms, met aandachtspunten", tone: "warn" }
+        : { label: "Gravity Forms gevonden", tone: "ok" };
+    case "unknown_form":
+      return { label: "Onbekend formulier", tone: "warn" };
+    case "no_form":
+      return { label: "Geen formulier gevonden", tone: "bad" };
+    case "page_error":
+      return { label: "Pagina niet bereikbaar", tone: "bad" };
+    case "error":
+      return { label: "Controle mislukt", tone: "bad" };
+    default:
+      return { label: "Nog niet gecontroleerd", tone: "off" };
+  }
+}
+
+/** Datum en tijd in Nederlandse notatie, bijv. "01-12-2026 13:34". */
+export function formatDateTime(iso: string | null): string {
+  if (!iso) return "";
+  return new Date(iso).toLocaleString("nl-NL", { dateStyle: "short", timeStyle: "short" });
 }
 
 /** Waar de tool zoekt als er geen afwijkende formulier-URL is ingesteld. */

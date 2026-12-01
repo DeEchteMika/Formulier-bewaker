@@ -11,7 +11,7 @@ Status: ⬜ open · 🔄 bezig · ✅ klaar
 | 2 | Testomgeving: 3 staging-sites met Gravity Forms + testmailbox | 🔄 |
 | 3 | Basis: projectopzet, opslag, instellingen via `.env` | ✅ |
 | 4 | Interface: sites toevoegen, wijzigen, uitschakelen | ✅ |
-| 5 | Formulier vinden: standaard `/contact/`, afwijkende URL, Gravity Forms herkennen, duidelijke melding bij onbekend formulier | ⬜ |
+| 5 | Formulier vinden: standaard `/contact/`, afwijkende URL, Gravity Forms herkennen, duidelijke melding bij onbekend formulier | 🔄 gebouwd, wacht op test |
 | 6 | Formulier invullen en versturen met testgegevens en testcode | ⬜ |
 | 7 | Mailbox controleren (binnen 15 minuten) | ⬜ |
 | 8 | Planner: vast tijdstip of tijdvak, frequentie, max. 1 test per dag, gemiste tests inhalen | ⬜ |
