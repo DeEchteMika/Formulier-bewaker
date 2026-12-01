@@ -17,11 +17,11 @@ Status: ⬜ open · 🔄 bezig · ✅ klaar
 | 6b | Interface overzichtelijker: dashboard toont laatste test, sitepagina met één hoofdknop, details uitklapbaar, historie compacter | ✅ |
 | 6c | Tweede poging met reserve-adres bij een geweigerde inzending | ✅ gebouwd; staat uit tot er een eigen reserve-adres in `.env` staat |
 | 7 | Mailbox controleren (binnen 15 minuten); kolom "mail ontvangen" in de historie | ⬜ |
-| 8 | Planner: vast tijdstip of tijdvak, frequentie, max. 1 test per dag, gemiste tests inhalen | ⬜ |
+| 8 | Planner: vast tijdstip of tijdvak, frequentie, max. 1 test per dag, gemiste tests inhalen | 🔄 gebouwd, wacht op test |
 | 9 | Meldingen via Slack en/of mail (binnen 30 minuten) | ⬜ |
 | 10 | Overzichtspagina (dashboard): zijbalk, samenvatting, per site laatste status + 30-dagenhistorie (staafje per dag) | ✅ |
 | 11 | Klantkant: testinzendingen filteren (CRM/mailbox) en spambeveiliging (afstemmen met begeleider) | ⬜ |
-| 12 | README afmaken en installatie testen op een andere computer | ⬜ |
+| 12 | README afmaken en installatie testen op een andere computer | 🔄 README af; schone installatie (verse clone) getest op deze computer; nog testen op een echte andere computer |
 | 13 | Testperiode: 5 werkdagen foutloos op 3 testsites (`docs/testlog.md`) | ⬜ |
 | 14 | Klantsites toevoegen na afstemming met de accountmanager | ⬜ |
 
