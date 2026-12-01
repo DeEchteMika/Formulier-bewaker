@@ -11,9 +11,9 @@ Status: ⬜ open · 🔄 bezig · ✅ klaar
 | 2 | Testomgeving: 3 staging-sites met Gravity Forms + testmailbox | 🔄 |
 | 3 | Basis: projectopzet, opslag, instellingen via `.env` | ✅ |
 | 4 | Interface: sites toevoegen, wijzigen, uitschakelen | ✅ |
-| 5 | Formulier vinden: standaard `/contact/`, afwijkende URL, Gravity Forms herkennen, duidelijke melding bij onbekend formulier | 🔄 gebouwd, wacht op test |
-| 4b | Aanvulling: site verwijderen (met bevestiging) en frequentie "alleen handmatig" | 🔄 gebouwd, wacht op test |
-| 6 | Formulier invullen en versturen met testgegevens en testcode, knop "Nu testen" (telt mee voor max. 1 per dag) en historietabel op de sitepagina | ⬜ |
+| 5 | Formulier vinden: standaard `/contact/`, afwijkende URL, Gravity Forms herkennen, duidelijke melding bij onbekend formulier | ✅ |
+| 4b | Aanvulling: site verwijderen (met bevestiging) en frequentie "alleen handmatig" | ✅ |
+| 6 | Formulier invullen en versturen met testgegevens en testcode (Gravity Forms + herkende andere formulieren), knop "Nu testen" (telt mee voor max. 1 per dag), historie op sitepagina, detailpagina per test en pagina "Historie" | 🔄 gebouwd, wacht op test |
 | 7 | Mailbox controleren (binnen 15 minuten); kolom "mail ontvangen" in de historie | ⬜ |
 | 8 | Planner: vast tijdstip of tijdvak, frequentie, max. 1 test per dag, gemiste tests inhalen | ⬜ |
 | 9 | Meldingen via Slack en/of mail (binnen 30 minuten) | ⬜ |
@@ -25,9 +25,9 @@ Status: ⬜ open · 🔄 bezig · ✅ klaar
 
 ## Acceptatiecriteria (afvinken)
 
-- [ ] Sites zijn toe te voegen, te wijzigen en uit te schakelen via een interface, zonder de code aan te passen.
-- [ ] Bij een nieuwe site zoekt de tool automatisch op `/contact/` en meldt hij duidelijk als hij daar niets vindt.
-- [ ] Een afwijkende formulier-URL is per site in te stellen.
+- [x] Sites zijn toe te voegen, te wijzigen en uit te schakelen via een interface, zonder de code aan te passen.
+- [x] Bij een nieuwe site zoekt de tool automatisch op `/contact/` en meldt hij duidelijk als hij daar niets vindt.
+- [x] Een afwijkende formulier-URL is per site in te stellen.
 - [ ] Testtijdstip en frequentie zijn per site instelbaar, inclusief een willekeurig moment binnen een tijdvak.
 - [ ] Een mislukte test leidt binnen 30 minuten tot een melding met de site, het formulier en de oorzaak.
 - [ ] Een overzichtspagina toont per site de laatste status en de historie van de afgelopen 30 dagen.
