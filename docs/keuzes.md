@@ -104,6 +104,7 @@ Deze voordelen wegen minder zwaar: `async/await` is standaard in modern JavaScri
 - **Waarom:**
   - Geen databaseserver nodig: één bestand in de map `data/`, makkelijk te back-uppen of te verhuizen.
   - `better-sqlite3` is de meest gebruikte en snelste SQLite-library voor Node, al jaren stabiel.
+  - Versie 12: die downloadt bij `npm install` een kant-en-klaar bestand voor het besturingssysteem. Bij versie 13 ging npm bij een schone installatie (vanuit `package-lock.json`) toch compileren, wat Visual Studio C++-tools vereist; zie "Wijzigingen in keuzes".
 - **Afgewogen alternatieven:**
   - *`node:sqlite` (ingebouwd in Node):* geen extra library nodig, maar is in Node 24 nog als experimenteel gemarkeerd (getest: Node toont een waarschuwing). De werking kan nog veranderen; daarom nu niet gekozen. Kan later eenvoudig worden overgezet, omdat de werking vrijwel gelijk is.
   - *MySQL/PostgreSQL:* vraagt een server die moet draaien en geconfigureerd worden; onnodig voor een lokale tool.
@@ -200,4 +201,5 @@ Als een keuze later verandert, staat hier wat er veranderde en waarom.
 
 | Datum | Wijziging | Reden |
 |---|---|---|
-| | | |
+| 2026-12-01 | `better-sqlite3` van versie 13 naar versie 12 | Bij het testen van de installatie op een "schone" computer (verse `git clone` + `npm install`) probeerde npm versie 13 zelf te compileren in plaats van het meegeleverde Windows-bestand te gebruiken. Dat lukt alleen met Visual Studio C++-tools, die op een gewone computer ontbreken. Versie 12 downloadt een kant-en-klaar bestand en installeert zonder extra tools. Zelfde library en code; alleen de versie verschilt. |
+| 2026-12-01 | Naast Gravity Forms ook andere formulieren invullen (alleen als elk verplicht veld zeker herkend wordt) | Op verzoek; zie `docs/beslissingen.md`. Het blijft "niet gokken bij een onbekend formulier". |
