@@ -137,7 +137,7 @@ Deze voordelen wegen minder zwaar: `async/await` is standaard in modern JavaScri
 ### 7. Meldingen: Slack Incoming Webhook + nodemailer
 
 - **Moet kunnen:** bij een mislukte test binnen 30 minuten een melding sturen met de site, het formulier en de oorzaak.
-- **Keuze:** Slack via een Incoming Webhook (met de ingebouwde `fetch` van Node) en mail via `nodemailer` over SMTP. Beide zijn in te stellen; welke gebruikt worden, hangt af van wat er in `.env` staat.
+- **Keuze:** Slack via een Incoming Webhook (met de ingebouwde `fetch` van Node) en mail via `nodemailer` over SMTP. Beide zijn in te stellen; welke gebruikt worden, hangt af van wat er in `.env` staat. Daarnaast verschijnt elke melding altijd in het dashboard (linkerbalk en pagina Meldingen), zodat er ook zonder Slack of mail niets gemist wordt.
 - **Waarom:**
   - Een Incoming Webhook is één URL; er hoeft geen Slack-app met rechten gebouwd te worden.
   - `nodemailer` is de standaard voor mail versturen in Node en werkt met elke SMTP-server.

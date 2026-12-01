@@ -126,4 +126,24 @@ export const migrations: string[] = [
   `
   ALTER TABLE sites ADD COLUMN one_off_at TEXT;
   `,
+
+  // 7: meldingen (stap 9): in het dashboard en, als ingesteld, via Slack en/of mail.
+  `
+  CREATE TABLE alerts (
+    id             INTEGER PRIMARY KEY,
+    site_id        INTEGER NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+    run_id         INTEGER REFERENCES test_runs(id) ON DELETE SET NULL,
+    kind           TEXT    NOT NULL CHECK (kind IN ('failed', 'unconfirmed', 'recovered')),
+    title          TEXT    NOT NULL,             -- bijv. "Test mislukt"
+    message        TEXT    NOT NULL,             -- oorzaak
+    form_url       TEXT    NOT NULL,
+    created_at     TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    read_at        TEXT,
+    slack_status   TEXT    NOT NULL DEFAULT 'off' CHECK (slack_status IN ('off', 'pending', 'sent', 'failed')),
+    mail_status    TEXT    NOT NULL DEFAULT 'off' CHECK (mail_status IN ('off', 'pending', 'sent', 'failed')),
+    attempts       INTEGER NOT NULL DEFAULT 0,
+    last_error     TEXT
+  );
+  CREATE INDEX idx_alerts_created ON alerts (created_at);
+  `,
 ];

@@ -95,7 +95,41 @@ h1, h2 { text-wrap: balance; }
 .sidenav a:hover { background: var(--side-hover); color: var(--side-text); }
 .sidenav a[aria-current="page"] { background: var(--side-active); color: var(--side-text); }
 .sidenav svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.sidebar-foot { margin: auto 0 0; padding: 0 0.5rem; font-size: 0.8rem; color: var(--side-muted); }
+.sidebar-foot { margin: 0; padding: 0 0.5rem; font-size: 0.8rem; color: var(--side-muted); }
+.sidenav .count {
+  margin-left: auto; min-width: 1.4rem; padding: 0 0.4rem; border-radius: 999px;
+  background: #e5484d; color: #fff; font-size: 0.75rem; font-weight: 700; text-align: center; line-height: 1.4rem;
+}
+
+/* --- Meldingen in de linkerbalk --- */
+.side-alerts { flex: 1; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 1rem; }
+.side-alerts-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0 0.5rem 0.5rem; }
+.side-alerts-head h2 { margin: 0; font-size: 0.75rem; font-weight: 700; color: var(--side-muted); letter-spacing: 0.02em; }
+.side-alerts-head form { margin: 0; }
+.side-link { background: none; border: 0; padding: 0; color: var(--side-muted); font: inherit; font-size: 0.78rem; text-decoration: underline; cursor: pointer; }
+.side-link:hover { color: var(--side-text); }
+.side-link.all { display: inline-block; margin: 0.5rem 0.5rem 0; text-decoration: none; }
+.side-link.all:hover { text-decoration: underline; }
+.side-empty { margin: 0; padding: 0 0.5rem; font-size: 0.8rem; color: var(--side-muted); }
+.side-alert-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.15rem; }
+.side-alert { display: flex; gap: 0.6rem; padding: 0.5rem; border-radius: 6px; color: var(--side-muted); text-decoration: none; }
+.side-alert:hover { background: var(--side-hover); color: var(--side-text); }
+.side-alert.unread { background: rgba(255, 255, 255, 0.05); color: var(--side-text); }
+.side-alert .dot { margin-top: 0.3rem; }
+.side-alert-body { display: flex; flex-direction: column; min-width: 0; }
+.side-alert-title { font-size: 0.85rem; font-weight: 600; }
+.side-alert-site { font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-alert-when { font-size: 0.75rem; color: var(--side-muted); }
+.sidebar .dot.off { background: transparent; }
+
+/* --- Meldingenpagina --- */
+.channels {
+  display: flex; flex-direction: column; gap: 0.2rem;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 0.9rem 1.25rem; margin-bottom: 1rem;
+}
+tr.is-unread td { background: color-mix(in srgb, var(--busy-bg) 45%, transparent); }
+.reason-wide { max-width: 60ch; }
 
 .content { padding: 2rem 2.5rem 4rem; max-width: 1180px; width: 100%; }
 
@@ -327,13 +361,20 @@ h1 + .site-form, h1 + .error-summary, h1 + .panel,
 @media (max-width: 860px) {
   .app { grid-template-columns: 1fr; background: var(--bg); }
   .sidebar { position: static; height: auto; flex-direction: row; align-items: center; justify-content: space-between; padding: 0.6rem 1rem; }
-  .sidenav { flex-direction: row; }
-  .sidebar-foot { display: none; }
+  .sidenav { flex-direction: row; min-width: 0; overflow-x: auto; }
+  .sidenav a { white-space: nowrap; }
+  .sidebar-foot, .side-alerts { display: none; }
   .content { padding: 1.5rem 1.25rem 3rem; }
 }
 @media (max-width: 720px) {
   .col-days { display: none; }
   .brand span { display: none; }
+}
+@media (max-width: 480px) {
+  .sidebar { gap: 0.5rem; padding: 0.5rem 0.75rem; }
+  .sidenav { gap: 0.1rem; }
+  .sidenav a { padding: 0.5rem; gap: 0.4rem; }
+  .sidenav svg { display: none; }
 }
 
 @media (max-width: 640px) {

@@ -1,0 +1,60 @@
+<% layout("./layout") %>
+<div class="page-head">
+  <div>
+    <h1>Meldingen</h1>
+    <p class="meta">Afgelopen 30 dagen, nieuwste eerst</p>
+  </div>
+  <% if (it.sidebar.unread) { %>
+  <form method="post" action="/meldingen/gelezen"><button type="submit" class="button">Alles gelezen</button></form>
+  <% } %>
+</div>
+
+<div class="channels">
+  <span class="strip-label">Meldingen gaan naar</span>
+  <span>
+    Dit dashboard
+    · Slack: <% if (it.sidebar.channels.slack) { %><strong>aan</strong><% } else { %><span class="muted">niet ingesteld</span><% } %>
+    · Mail: <% if (it.sidebar.channels.mail) { %><strong>aan</strong><% } else { %><span class="muted">niet ingesteld</span><% } %>
+  </span>
+  <% if (!it.sidebar.channels.slack || !it.sidebar.channels.mail) { %>
+  <span class="small muted">Instellen in <code>.env</code>: <code>SLACK_WEBHOOK_URL</code> en/of de <code>SMTP_</code>- en <code>ALERT_EMAIL_</code>-instellingen. Daarna de tool herstarten.</span>
+  <% } %>
+</div>
+
+<% if (it.alerts.length === 0) { %>
+<div class="empty">
+  <p><strong>Nog geen meldingen.</strong></p>
+  <p>Mislukt een test, komt er geen bevestiging, of werkt een formulier weer na een probleem, dan verschijnt hier een melding.</p>
+</div>
+<% } else { %>
+<div class="table-wrap">
+  <table class="list">
+    <thead>
+      <tr>
+        <th scope="col">Wanneer</th>
+        <th scope="col">Melding</th>
+        <th scope="col">Oorzaak</th>
+        <th scope="col">Verstuurd</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% it.alerts.forEach(function (a) { %>
+      <tr class="row-link<%= a.unread ? ' is-unread' : '' %>">
+        <td class="nowrap"><a class="row-anchor" href="/meldingen/<%= a.id %>"><%= a.when %></a></td>
+        <td>
+          <div class="site-cell">
+            <span class="dot <%= a.tone %>" aria-hidden="true"></span>
+            <div>
+              <span class="strong"><%= a.title %></span><% if (a.unread) { %> <span class="badge busy">Nieuw</span><% } %>
+              <div class="sub"><%= a.domain %></div>
+            </div>
+          </div>
+        </td>
+        <td><div class="sub reason-wide"><%= a.message %></div></td>
+        <td class="small <%= a.deliveryFailed ? 'text-bad' : 'muted' %>"><%= a.delivery || "Alleen dashboard" %></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } %>

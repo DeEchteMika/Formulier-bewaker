@@ -10,7 +10,7 @@ describe("database", () => {
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
       .all()
       .map((row) => (row as { name: string }).name);
-    expect(tables).toEqual(["sites", "test_runs"]);
+    expect(tables).toEqual(["alerts", "sites", "test_runs"]);
     expect(db.pragma("user_version", { simple: true })).toBe(migrations.length);
   });
 

@@ -6,6 +6,7 @@ import { ConfigError, loadConfig } from "./config.ts";
 import { openDatabase } from "./db/database.ts";
 import { closeBrowser } from "./forms/browser.ts";
 import { createSiteChecker } from "./forms/site-checker.ts";
+import { createNotifier } from "./alerts/notifier.ts";
 import { resetInterruptedRuns } from "./runs/repository.ts";
 import { createTestRunner } from "./runs/test-runner.ts";
 import { createScheduler } from "./scheduler/scheduler.ts";
@@ -25,9 +26,26 @@ async function main(): Promise<void> {
   resetInterruptedChecks(db);
   resetInterruptedRuns(db);
   const checker = createSiteChecker(db, screenshotDir);
+  const notifier = createNotifier(db, {
+    slackWebhookUrl: config.SLACK_WEBHOOK_URL,
+    mail:
+      config.SMTP_HOST && config.ALERT_EMAIL_TO
+        ? {
+            host: config.SMTP_HOST,
+            port: config.SMTP_PORT,
+            user: config.SMTP_USER,
+            password: config.SMTP_PASSWORD,
+            from: config.ALERT_EMAIL_FROM ?? config.SMTP_USER ?? "formulier-bewaker@localhost",
+            to: config.ALERT_EMAIL_TO,
+          }
+        : undefined,
+    dashboardUrl: `http://localhost:${config.PORT}`,
+  });
+
   const runner = createTestRunner(db, screenshotDir, {
     email: config.TEST_EMAIL,
     fallbackEmail: config.TEST_EMAIL_FALLBACK,
+    onFinished: (runId) => notifier.handleRun(runId),
   });
 
   const scheduler = createScheduler(db, {
@@ -39,6 +57,7 @@ async function main(): Promise<void> {
     startTest: (id) => runner.start(id, "manual"),
     screenshotDir,
     onSitesChanged: () => scheduler.tick(),
+    alertChannels: notifier.channels,
   });
   await app.listen({ host: HOST, port: config.PORT });
 
@@ -53,11 +72,19 @@ async function main(): Promise<void> {
   // Planner: direct een eerste ronde (gemiste tests inhalen), daarna elke minuut.
   scheduler.start();
 
+  // Meldingen die niet verstuurd konden worden (Slack/mail tijdelijk onbereikbaar): elke minuut opnieuw proberen.
+  const channels = [notifier.channels.slack && "Slack", notifier.channels.mail && "mail"].filter(Boolean);
+  console.log(`  Meldingen: dashboard${channels.length ? ` + ${channels.join(" + ")}` : " (Slack/mail niet ingesteld)"}`);
+  const retryTimer = setInterval(() => {
+    notifier.retryPending().catch((error) => console.error("Opnieuw versturen van meldingen mislukt:", error));
+  }, 60_000);
+
   let stopping = false;
   const stop = async () => {
     if (stopping) return;
     stopping = true;
     scheduler.stop();
+    clearInterval(retryTimer);
     await app.close();
     await closeBrowser();
     db.close();

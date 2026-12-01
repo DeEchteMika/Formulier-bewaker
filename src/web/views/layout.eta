@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><%= it.title %> · Formulier-bewaker</title>
+  <title><%= it.sidebar.unread ? `(${it.sidebar.unread}) ` : "" %><%= it.title %> · Formulier-bewaker</title>
   <% if (it.refresh) { %><meta http-equiv="refresh" content="<%= it.refresh %>"><% } %>
   <link rel="stylesheet" href="/style.css">
 </head>
@@ -15,7 +15,7 @@
         <span>Formulier-bewaker</span>
       </a>
       <nav class="sidenav" aria-label="Hoofdmenu">
-        <a href="/" <%~ it.nav !== "history" ? 'aria-current="page"' : "" %>>
+        <a href="/" <%~ !it.nav ? 'aria-current="page"' : "" %>>
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
           Overzicht
         </a>
@@ -23,7 +23,41 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
           Historie
         </a>
+        <a href="/meldingen" <%~ it.nav === "alerts" ? 'aria-current="page"' : "" %>>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1112 0v5.5l1.5 1.5h-15L6 16.5z"/><path d="M10 20.5a2 2 0 004 0"/></svg>
+          Meldingen
+          <% if (it.sidebar.unread) { %><span class="count" aria-label="<%= it.sidebar.unread %> ongelezen"><%= it.sidebar.unread %></span><% } %>
+        </a>
       </nav>
+
+      <section class="side-alerts" aria-labelledby="side-alerts-title">
+        <div class="side-alerts-head">
+          <h2 id="side-alerts-title">Laatste meldingen</h2>
+          <% if (it.sidebar.unread) { %>
+          <form method="post" action="/meldingen/gelezen"><button type="submit" class="side-link">Alles gelezen</button></form>
+          <% } %>
+        </div>
+        <% if (it.sidebar.alerts.length === 0) { %>
+          <p class="side-empty">Nog geen meldingen. Als een test mislukt, verschijnt hier een melding.</p>
+        <% } else { %>
+          <ul class="side-alert-list">
+            <% it.sidebar.alerts.forEach(function (a) { %>
+            <li>
+              <a class="side-alert<%= a.unread ? ' unread' : '' %>" href="/meldingen/<%= a.id %>">
+                <span class="dot <%= a.tone %>" aria-hidden="true"></span>
+                <span class="side-alert-body">
+                  <span class="side-alert-title"><%= a.title %><% if (a.unread) { %><span class="visually-hidden"> (ongelezen)</span><% } %></span>
+                  <span class="side-alert-site"><%= a.domain %></span>
+                  <span class="side-alert-when"><%= a.when %></span>
+                </span>
+              </a>
+            </li>
+            <% }) %>
+          </ul>
+          <a class="side-link all" href="/meldingen">Alle meldingen →</a>
+        <% } %>
+      </section>
+
       <p class="sidebar-foot">Draait lokaal op deze computer</p>
     </aside>
     <main class="content">

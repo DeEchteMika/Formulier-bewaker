@@ -2,7 +2,7 @@
 
 Lokale tool die automatisch testinzendingen verstuurt via de contactformulieren van klantsites en controleert of dat lukt. Zo valt een kapot formulier op voordat een klant zich afvraagt waarom er geen aanvragen meer binnenkomen.
 
-> **Stand van zaken:** sites beheren, formulieren herkennen, invullen en versturen, de planner, het overzicht en de historie werken. Nog niet gebouwd: controleren of de mail aankomt in een testmailbox (stap 7) en meldingen via Slack of mail (stap 9). Zie [`docs/plan.md`](docs/plan.md).
+> **Stand van zaken:** sites beheren, formulieren herkennen, invullen en versturen, de planner, het overzicht, de historie en meldingen (dashboard, Slack, mail) werken. Nog niet gebouwd: controleren of de mail aankomt in een testmailbox (stap 7). Zie [`docs/plan.md`](docs/plan.md).
 
 **Inhoud:** [Installatie](#installatie) · [Instellingen](#instellingen) · [Automatisch starten](#automatisch-starten) · [Gebruik](#gebruik) · [Planning en gemiste tests](#planning-en-gemiste-tests) · [Verhuizen naar een server](#verhuizen-naar-een-server) · [Problemen oplossen](#problemen-oplossen) · [Voor ontwikkelaars](#voor-ontwikkelaars)
 
@@ -60,7 +60,9 @@ Wachtwoorden en sleutels staan in `.env`, nooit in de code. `.env` staat niet in
 | `TEST_EMAIL` | `pdk-formtest@example.com` | E-mailadres dat in formulieren wordt ingevuld. `example.com` is gereserveerd voor tests: mail komt nooit bij een echt persoon. |
 | `TEST_EMAIL_FALLBACK` | _(leeg)_ | Reserve-adres voor één tweede poging als een formulier de inzending weigert (sommige sites keuren `example.com` af). **Moet een echt adres van PDK of jezelf zijn**: het formulier kan er een bevestigingsmail naartoe sturen. Leeg = geen tweede poging. |
 | `MAILBOX_*` | _(leeg)_ | Testmailbox (IMAP). Voor de mailcontrole, stap 7 (nog niet gebouwd). |
-| `SLACK_WEBHOOK_URL`, `SMTP_*`, `ALERT_EMAIL_*` | _(leeg)_ | Meldingen, stap 9 (nog niet gebouwd). |
+| `SLACK_WEBHOOK_URL` | _(leeg)_ | Slack Incoming Webhook: meldingen gaan dan ook naar dat Slack-kanaal. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | _(leeg)_, `587` | Mailserver om meldingen per mail te versturen (poort 465 = versleuteld vanaf de start). |
+| `ALERT_EMAIL_TO`, `ALERT_EMAIL_FROM` | _(leeg)_ | Ontvanger en afzender van meldingsmails. Mail staat aan als `SMTP_HOST` én `ALERT_EMAIL_TO` zijn ingevuld. |
 
 Instellingen worden alleen bij het opstarten gelezen: herstart de tool na een wijziging.
 
@@ -139,6 +141,24 @@ Een test vult het formulier echt in en verstuurt het. Dat gebeurt volgens de pla
 **Historie:** elke test staat op de sitepagina (laatste 10) en onder **Historie** in het menu (alle tests van 30 dagen). Per test is er een detailpagina met wat er in welk veld is ingevuld, de bevestiging of fout, en screenshots van vóór en na het versturen.
 
 Bezoeken van de tool zijn in de serverlogs van een site herkenbaar aan `PDK-Formulier-bewaker` in de user-agent.
+
+### Meldingen
+
+Na elke test bepaalt de tool of er een melding nodig is:
+
+| Melding | Wanneer |
+|---|---|
+| ❌ **Test mislukt** | Niet verstuurd, geweigerd, serverfout of pagina onbereikbaar. Met site, formulier en oorzaak. |
+| ⚠️ **Geen bevestiging gezien** | Verstuurd, maar geen bedanktekst of foutmelding op de pagina. |
+| ✅ **Weer in orde** | De eerste geslaagde test na een probleem. |
+
+Een gewone geslaagde test geeft geen melding.
+
+Meldingen verschijnen altijd **links in het dashboard** (onder het menu, met het aantal ongelezen meldingen) en op de pagina **Meldingen**. Klik je op een melding, dan ga je naar de test en is de melding gelezen; **Alles gelezen** markeert alles in één keer.
+
+Is `SLACK_WEBHOOK_URL` ingevuld, dan gaat elke melding ook naar Slack; zijn de SMTP-instellingen en `ALERT_EMAIL_TO` ingevuld, dan ook per mail. Lukt versturen niet (bijv. Slack of de mailserver is even onbereikbaar), dan probeert de tool het elke minuut opnieuw, maximaal 5 keer. Zo komt een melding ook bij een korte storing binnen 30 minuten aan. Op de pagina Meldingen zie je per melding of hij verstuurd is.
+
+De link in een Slack-bericht of mail opent de test in het dashboard; die werkt alleen op de computer waar de tool draait.
 
 ## Planning en gemiste tests
 

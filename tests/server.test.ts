@@ -5,6 +5,9 @@ import type { FastifyInstance } from "fastify";
 import { beforeEach, describe, expect, it } from "vitest";
 import { type Db, openDatabase } from "../src/db/database.ts";
 import { getSite, listSites, saveCheckResult } from "../src/sites/repository.ts";
+import { createTestRun } from "../src/runs/repository.ts";
+import { createNotifier } from "../src/alerts/notifier.ts";
+import { countUnread, listAlerts } from "../src/alerts/repository.ts";
 import { buildServer } from "../src/web/server.ts";
 
 let db: Db;
@@ -238,6 +241,31 @@ describe("webinterface", () => {
     const confirmed = await post(`/sites/${site!.id}/inplannen`, { ...fields, confirm: "1" });
     expect(confirmed.statusCode).toBe(303);
     expect(getSite(db, site!.id)!.one_off_at).not.toBeNull();
+  });
+
+  it("toont meldingen in de linkerbalk en op de meldingenpagina; openen = gelezen", async () => {
+    await post("/sites", minimal);
+    const [site] = listSites(db);
+    expect((await app.inject("/")).body).toContain("Nog geen meldingen");
+
+    const run = createTestRun(db, site!.id, "scheduled", "https://voorbeeld.nl/contact/");
+    db.prepare("UPDATE test_runs SET status = 'failed', message = 'E-mail ongeldig.' WHERE id = ?").run(run.id);
+    await createNotifier(db, { log: () => {} }).handleRun(run.id);
+
+    const dashboard = await app.inject("/");
+    expect(dashboard.body).toContain('<span class="count" aria-label="1 ongelezen">1</span>');
+    expect(dashboard.body).toContain("Test mislukt");
+    expect(dashboard.body).toContain("<title>(1) Overzicht");
+
+    const page = await app.inject("/meldingen");
+    expect(page.body).toContain("E-mail ongeldig.");
+    expect(page.body).toContain("Alleen dashboard");
+
+    const [alert] = listAlerts(db);
+    const open = await app.inject(`/meldingen/${alert!.id}`);
+    expect(open.statusCode).toBe(303);
+    expect(open.headers.location).toBe(`/tests/${run.id}`);
+    expect(countUnread(db)).toBe(0);
   });
 
   it("escapet HTML in invoer", async () => {

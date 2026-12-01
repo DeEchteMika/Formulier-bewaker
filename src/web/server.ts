@@ -61,6 +61,8 @@ import {
   triggerLabel,
 } from "../runs/run.ts";
 import { ROLE_LABELS } from "../forms/fields.ts";
+import { ALERT_TONE, type AlertWithDomain, type DeliveryStatus } from "../alerts/alert.ts";
+import { countUnread, getAlert, listAlerts, markAllRead, markRead } from "../alerts/repository.ts";
 
 const viewsDir = fileURLToPath(new URL("./views", import.meta.url));
 const stylesheet = readFileSync(new URL("./public/style.css", import.meta.url), "utf8");
@@ -99,6 +101,31 @@ export interface ServerOptions {
   screenshotDir?: string;
   /** Wordt aangeroepen na het toevoegen/wijzigen/aan-uitzetten van een site (planner rekent dan direct opnieuw). */
   onSitesChanged?: () => void;
+  /** Welke kanalen voor meldingen zijn ingesteld (voor de uitleg op de meldingenpagina). */
+  alertChannels?: { slack: boolean; mail: boolean };
+}
+
+const DELIVERY_LABELS: Record<DeliveryStatus, string> = {
+  off: "",
+  pending: "wordt verstuurd",
+  sent: "verstuurd",
+  failed: "versturen mislukt",
+};
+
+/** Alles wat de templates over een melding nodig hebben. */
+function alertView(alert: AlertWithDomain) {
+  const delivery = [
+    alert.slack_status !== "off" ? `Slack ${DELIVERY_LABELS[alert.slack_status]}` : null,
+    alert.mail_status !== "off" ? `Mail ${DELIVERY_LABELS[alert.mail_status]}` : null,
+  ].filter(Boolean);
+  return {
+    ...alert,
+    tone: ALERT_TONE[alert.kind],
+    when: formatWhen(alert.created_at),
+    unread: alert.read_at === null,
+    delivery: delivery.join(" · "),
+    deliveryFailed: alert.slack_status === "failed" || alert.mail_status === "failed",
+  };
 }
 
 type IdParams = { Params: { id: string } };
@@ -172,14 +199,21 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
     startTest = (siteId: number) => createTestRun(db, siteId, "manual", formUrlFor(getSite(db, siteId)!)).id,
     screenshotDir,
     onSitesChanged = () => {},
+    alertChannels = { slack: false, mail: false },
   } = options;
   const app = Fastify({ logger: false });
   await app.register(formbody);
 
   const eta = new Eta({ views: viewsDir, cache: true });
 
+  /** Rendert een pagina. Elke pagina krijgt de nieuwste meldingen mee voor de linkerbalk. */
   function render(reply: FastifyReply, template: string, data: object, status = 200) {
-    return reply.code(status).type("text/html; charset=utf-8").send(eta.render(template, data));
+    const sidebar = {
+      alerts: listAlerts(db, { limit: 6, days: 30 }).map(alertView),
+      unread: countUnread(db),
+      channels: alertChannels,
+    };
+    return reply.code(status).type("text/html; charset=utf-8").send(eta.render(template, { sidebar, ...data }));
   }
 
   function renderForm(
@@ -502,6 +536,40 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
       for (const file of screenshots) rmSync(path.join(screenshotDir, file), { force: true });
     }
     return reply.redirect("/?melding=deleted", 303);
+  });
+
+  // Meldingen
+  app.get("/meldingen", (_request, reply) => {
+    return render(reply, "./alerts", {
+      title: "Meldingen",
+      nav: "alerts",
+      alerts: listAlerts(db, { days: 30 }).map(alertView),
+    });
+  });
+
+  /** Melding openen = gelezen; door naar de test (of de site als de test er niet meer is). */
+  app.get<IdParams>("/meldingen/:id", (request, reply) => {
+    const id = parseId(request.params.id);
+    const alert = id === null ? undefined : getAlert(db, id);
+    if (!alert) return notFound(reply);
+    markRead(db, alert.id);
+    return reply.redirect(alert.run_id ? `/tests/${alert.run_id}` : `/sites/${alert.site_id}`, 303);
+  });
+
+  app.post("/meldingen/gelezen", (request, reply) => {
+    markAllRead(db);
+    // Terug naar de pagina waar je was (alleen eigen pagina's).
+    const referer = request.headers.referer;
+    let back = "/meldingen";
+    if (referer) {
+      try {
+        const url = new URL(referer);
+        if (url.host === request.headers.host) back = url.pathname + url.search;
+      } catch {
+        // ongeldige referer: naar de meldingenpagina
+      }
+    }
+    return reply.redirect(back, 303);
   });
 
   app.setNotFoundHandler((_request, reply) => notFound(reply));

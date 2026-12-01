@@ -19,6 +19,8 @@ export interface TestRunner {
 }
 
 export interface TestRunnerOptions {
+  /** Wordt aangeroepen als een test klaar is (bijv. om een melding te maken). */
+  onFinished?: (runId: number) => Promise<void> | void;
   email: string;
   fallbackEmail?: string;
   browserProvider?: () => Promise<Browser>;
@@ -26,7 +28,14 @@ export interface TestRunnerOptions {
 }
 
 export function createTestRunner(db: Db, screenshotDir: string, options: TestRunnerOptions): TestRunner {
-  const { email, fallbackEmail, browserProvider = getBrowser, submitTimeoutMs } = options;
+  const { email, fallbackEmail, browserProvider = getBrowser, submitTimeoutMs, onFinished } = options;
+  const finished = async (runId: number) => {
+    try {
+      await onFinished?.(runId);
+    } catch (error) {
+      console.error(`Melding voor test ${runId} mislukt:`, error);
+    }
+  };
   mkdirSync(screenshotDir, { recursive: true });
 
   const queue = new JobQueue("Test", async (runId) => {
@@ -69,6 +78,7 @@ export function createTestRunner(db: Db, screenshotDir: string, options: TestRun
       failTestRun(db, run.id, `De test zelf is mislukt: ${reason}`);
       console.error(`[${time}] Test ${run.test_code} ${site.domain} mislukt:`, error);
     }
+    if (getTestRun(db, run.id)) await finished(run.id);
   });
 
   return {
