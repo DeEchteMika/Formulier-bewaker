@@ -8,6 +8,7 @@ import { closeBrowser } from "./forms/browser.ts";
 import { createSiteChecker } from "./forms/site-checker.ts";
 import { resetInterruptedRuns } from "./runs/repository.ts";
 import { createTestRunner } from "./runs/test-runner.ts";
+import { createScheduler } from "./scheduler/scheduler.ts";
 import { listUncheckedSiteIds, resetInterruptedChecks } from "./sites/repository.ts";
 import { buildServer } from "./web/server.ts";
 
@@ -29,10 +30,15 @@ async function main(): Promise<void> {
     fallbackEmail: config.TEST_EMAIL_FALLBACK,
   });
 
+  const scheduler = createScheduler(db, {
+    startTest: (id, trigger, scheduledFor) => runner.start(id, trigger, scheduledFor),
+  });
+
   const app = await buildServer(db, {
     requestCheck: (id) => checker.request(id),
     startTest: (id) => runner.start(id, "manual"),
     screenshotDir,
+    onSitesChanged: () => scheduler.tick(),
   });
   await app.listen({ host: HOST, port: config.PORT });
 
@@ -44,10 +50,14 @@ async function main(): Promise<void> {
   // Sites die nog nooit gecontroleerd zijn (bijv. toegevoegd vóór deze functie) nu alsnog controleren.
   for (const id of listUncheckedSiteIds(db)) checker.request(id);
 
+  // Planner: direct een eerste ronde (gemiste tests inhalen), daarna elke minuut.
+  scheduler.start();
+
   let stopping = false;
   const stop = async () => {
     if (stopping) return;
     stopping = true;
+    scheduler.stop();
     await app.close();
     await closeBrowser();
     db.close();

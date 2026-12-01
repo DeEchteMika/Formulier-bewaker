@@ -19,11 +19,20 @@ export function getTestRunWithDomain(db: Db, id: number): RunWithDomain | undefi
 }
 
 /** Maakt een nieuwe test aan (status 'running') met een unieke testcode. */
-export function createTestRun(db: Db, siteId: number, trigger: Trigger, formUrl: string, now = new Date()): TestRun {
+export function createTestRun(
+  db: Db,
+  siteId: number,
+  trigger: Trigger,
+  formUrl: string,
+  now = new Date(),
+  scheduledFor: string | null = null,
+): TestRun {
   return db.transaction(() => {
     const { lastInsertRowid } = db
-      .prepare("INSERT INTO test_runs (site_id, triggered_by, test_code, form_url, started_at) VALUES (?, ?, '', ?, ?)")
-      .run(siteId, trigger, formUrl, now.toISOString());
+      .prepare(
+        "INSERT INTO test_runs (site_id, triggered_by, test_code, form_url, started_at, scheduled_for) VALUES (?, ?, '', ?, ?, ?)",
+      )
+      .run(siteId, trigger, formUrl, now.toISOString(), scheduledFor);
     const id = Number(lastInsertRowid);
     db.prepare("UPDATE test_runs SET test_code = ? WHERE id = ?").run(testCodeFor(now, id), id);
     return getTestRun(db, id)!;
@@ -77,14 +86,14 @@ export function resetInterruptedRuns(db: Db): number {
 }
 
 /** De test van vandaag (lokale tijd) voor deze site, als die er is. Voor de regel "max. 1 test per dag". */
-export function testRunToday(db: Db, siteId: number): TestRun | undefined {
+export function testRunToday(db: Db, siteId: number, now = new Date()): TestRun | undefined {
   return db
     .prepare(
       `SELECT * FROM test_runs
-       WHERE site_id = ? AND date(started_at, 'localtime') = date('now', 'localtime')
+       WHERE site_id = ? AND date(started_at, 'localtime') = ?
        ORDER BY started_at DESC LIMIT 1`,
     )
-    .get(siteId) as TestRun | undefined;
+    .get(siteId, now.toLocaleDateString("sv-SE")) as TestRun | undefined;
 }
 
 export function runningTestRun(db: Db, siteId: number): TestRun | undefined {

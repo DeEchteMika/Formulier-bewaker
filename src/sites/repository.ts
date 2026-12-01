@@ -137,6 +137,16 @@ export function deleteSite(db: Db, id: number): boolean {
   return db.prepare("DELETE FROM sites WHERE id = ?").run(id).changes > 0;
 }
 
+/** Sites die automatisch getest worden: ingeschakeld en niet "alleen handmatig". */
+export function listScheduledSites(db: Db): Site[] {
+  return db.prepare("SELECT * FROM sites WHERE enabled = 1 AND frequency != 'manual' ORDER BY id").all() as Site[];
+}
+
+/** Slaat het volgende testmoment op (null = geen planning). */
+export function setNextRunAt(db: Db, id: number, next: Date | null): void {
+  db.prepare("UPDATE sites SET next_run_at = ? WHERE id = ?").run(next ? next.toISOString() : null, id);
+}
+
 /** Zet een site aan of uit. De testhistorie blijft bewaard. Geeft false als de site niet bestaat. */
 export function setSiteEnabled(db: Db, id: number, enabled: boolean): boolean {
   const result = db

@@ -116,4 +116,9 @@ export const migrations: string[] = [
   ALTER TABLE test_runs_new RENAME TO test_runs;
   CREATE INDEX idx_test_runs_site_started ON test_runs (site_id, started_at);
   `,
+
+  // 5: planner (stap 8): voor welk moment een geplande test bedoeld was, om ingehaalde tests te herkennen.
+  `
+  ALTER TABLE test_runs ADD COLUMN scheduled_for TEXT;
+  `,
 ];

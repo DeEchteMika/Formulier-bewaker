@@ -73,7 +73,10 @@
           <% } %>
         </td>
         <td class="col-days"><%~ include("./day-bars", { days: site.days, summary: site.daySummary }) %></td>
-        <td class="<%= site.enabled ? '' : 'muted' %>"><%= site.planning %></td>
+        <td class="<%= site.enabled ? '' : 'muted' %>">
+          <%= site.planning %>
+          <% if (site.nextRun) { %><div class="sub">Volgende: <%= site.nextRun %></div><% } %>
+        </td>
       </tr>
       <% }) %>
     </tbody>

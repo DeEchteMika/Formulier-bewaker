@@ -57,7 +57,7 @@ import {
   runTone,
   STEP_LABELS,
   submittedLabel,
-  TRIGGER_LABELS,
+  triggerLabel,
 } from "../runs/run.ts";
 import { ROLE_LABELS } from "../forms/fields.ts";
 
@@ -81,6 +81,8 @@ export interface ServerOptions {
   startTest?: (siteId: number) => number;
   /** Map met screenshots van de formuliercontrole. */
   screenshotDir?: string;
+  /** Wordt aangeroepen na het toevoegen/wijzigen/aan-uitzetten van een site (planner rekent dan direct opnieuw). */
+  onSitesChanged?: () => void;
 }
 
 type IdParams = { Params: { id: string } };
@@ -114,6 +116,7 @@ function siteView(site: Site) {
     formLabel: formUrlLabel(site),
     scheduleLabel: scheduleLabel(site),
     planning: site.enabled ? scheduleLabel(site) : "Uitgeschakeld",
+    nextRun: site.enabled && site.frequency !== "manual" && site.next_run_at ? formatWhen(site.next_run_at) : null,
     badge,
     formProblem: site.check_status && PROBLEM_STATUSES.has(site.check_status) ? badge : null,
     details: checkDetailsOf(site),
@@ -135,7 +138,7 @@ function runView(run: RunWithDomain) {
     ...run,
     badge: runBadge(run),
     reason: runReason(run),
-    trigger: TRIGGER_LABELS[run.triggered_by],
+    trigger: triggerLabel(run),
     when: formatWhen(run.started_at),
     started: formatDateTime(run.started_at),
     submittedLabel: submittedLabel(run),
@@ -151,6 +154,7 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
     // Zonder testrunner (bijv. in tests van de interface) wordt de test alleen aangemaakt, niet uitgevoerd.
     startTest = (siteId: number) => createTestRun(db, siteId, "manual", formUrlFor(getSite(db, siteId)!)).id,
     screenshotDir,
+    onSitesChanged = () => {},
   } = options;
   const app = Fastify({ logger: false });
   await app.register(formbody);
@@ -255,6 +259,7 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
     if (!parsed.ok) return renderForm(reply, { values, errors: parsed.errors }, 400);
     try {
       const id = createSite(db, parsed.value);
+      onSitesChanged();
       requestCheck(id); // nieuwe site: direct kijken of er een formulier staat
       return reply.redirect(`/?melding=added&site=${id}`, 303);
     } catch (error) {
@@ -359,6 +364,7 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
     if (!parsed.ok) return renderForm(reply, { site, values, errors: parsed.errors }, 400);
     try {
       updateSite(db, site.id, parsed.value);
+      onSitesChanged();
       const urlChanged =
         formUrlFor(site) !== formUrlFor({ domain: parsed.value.domain, form_url: parsed.value.formUrl });
       if (urlChanged) requestCheck(site.id);
@@ -377,6 +383,7 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
     if (!site) return notFound(reply);
     const enable = !site.enabled;
     setSiteEnabled(db, site.id, enable);
+    onSitesChanged();
     return reply.redirect(`/sites/${site.id}?melding=${enable ? "enabled" : "disabled"}`, 303);
   });
 

@@ -14,7 +14,7 @@ import type { Trigger } from "./run.ts";
 
 export interface TestRunner {
   /** Start een test voor een site en geeft het id van de test terug. De test draait op de achtergrond. */
-  start(siteId: number, trigger: Trigger): number;
+  start(siteId: number, trigger: Trigger, scheduledFor?: string): number;
   idle(): Promise<void>;
 }
 
@@ -72,10 +72,10 @@ export function createTestRunner(db: Db, screenshotDir: string, options: TestRun
   });
 
   return {
-    start(siteId, trigger) {
+    start(siteId, trigger, scheduledFor) {
       const site = getSite(db, siteId);
       if (!site) throw new Error(`Site ${siteId} bestaat niet.`);
-      const run = createTestRun(db, site.id, trigger, formUrlFor(site));
+      const run = createTestRun(db, site.id, trigger, formUrlFor(site), new Date(), scheduledFor ?? null);
       queue.request(run.id);
       return run.id;
     },

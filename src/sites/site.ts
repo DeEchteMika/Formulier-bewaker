@@ -76,8 +76,11 @@ export function formatWhen(iso: string | null, now = new Date()): string {
   const day = (d: Date) => d.toLocaleDateString("sv-SE");
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
+  const tomorrow = new Date(now);
+  tomorrow.setDate(now.getDate() + 1);
   if (day(date) === day(now)) return `Vandaag ${time}`;
   if (day(date) === day(yesterday)) return `Gisteren ${time}`;
+  if (day(date) === day(tomorrow)) return `Morgen ${time}`;
   const sameYear = date.getFullYear() === now.getFullYear();
   const dayMonth = date.toLocaleDateString("nl-NL", { day: "numeric", month: "short" }).replace(".", "");
   return sameYear ? `${dayMonth} ${time}` : `${dayMonth} ${date.getFullYear()}`;

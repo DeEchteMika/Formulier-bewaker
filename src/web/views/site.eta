@@ -7,7 +7,7 @@
     <h1><%= s.domain %></h1>
     <p class="meta">
       <a href="<%= s.formUrl %>" target="_blank" rel="noopener"><%= s.formLabel %></a>
-      <span aria-hidden="true">·</span> <%= s.scheduleLabel %>
+      <span aria-hidden="true">·</span> <%= s.scheduleLabel %><% if (s.nextRun) { %> (volgende: <%= s.nextRun.charAt(0).toLowerCase() + s.nextRun.slice(1) %>)<% } %>
       <span aria-hidden="true">·</span> <a href="/sites/<%= s.id %>/edit">Wijzigen</a>
     </p>
   </div>
