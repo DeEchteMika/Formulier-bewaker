@@ -23,12 +23,14 @@ export interface TestRunnerOptions {
   onFinished?: (runId: number) => Promise<void> | void;
   email: string;
   fallbackEmail?: string;
+  /** true = er is een testmailbox: verstuurde tests wachten daarna op de mail. */
+  mailCheck?: boolean;
   browserProvider?: () => Promise<Browser>;
   submitTimeoutMs?: number;
 }
 
 export function createTestRunner(db: Db, screenshotDir: string, options: TestRunnerOptions): TestRunner {
-  const { email, fallbackEmail, browserProvider = getBrowser, submitTimeoutMs, onFinished } = options;
+  const { email, fallbackEmail, browserProvider = getBrowser, submitTimeoutMs, onFinished, mailCheck = false } = options;
   const finished = async (runId: number) => {
     try {
       await onFinished?.(runId);
@@ -64,10 +66,13 @@ export function createTestRunner(db: Db, screenshotDir: string, options: TestRun
         for (const file of [before, after]) rmSync(path.join(screenshotDir, file), { force: true });
         return;
       }
-      saveSubmitResult(db, run.id, result, {
-        before: result.screenshotBefore ? before : null,
-        after: result.screenshotAfter ? after : null,
-      });
+      saveSubmitResult(
+        db,
+        run.id,
+        result,
+        { before: result.screenshotBefore ? before : null, after: result.screenshotAfter ? after : null },
+        { mailCheck },
+      );
       // De test heeft de pagina net bekeken: werk de formuliercontrole van de site bij, zodat die nooit verouderd is.
       if (result.check) {
         saveCheckResult(db, site.id, { ...result.check, screenshot: getSite(db, site.id)?.check_screenshot ?? null });

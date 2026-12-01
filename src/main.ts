@@ -7,6 +7,8 @@ import { openDatabase } from "./db/database.ts";
 import { closeBrowser } from "./forms/browser.ts";
 import { createSiteChecker } from "./forms/site-checker.ts";
 import { createNotifier } from "./alerts/notifier.ts";
+import { createMailChecker } from "./mail/mail-checker.ts";
+import { createImapMailbox } from "./mail/mailbox.ts";
 import { resetInterruptedRuns } from "./runs/repository.ts";
 import { createTestRunner } from "./runs/test-runner.ts";
 import { createScheduler } from "./scheduler/scheduler.ts";
@@ -42,9 +44,25 @@ async function main(): Promise<void> {
     dashboardUrl: `http://localhost:${config.PORT}`,
   });
 
+  // Mailcontrole (stap 7): alleen als de testmailbox in .env staat.
+  const mailbox =
+    config.MAILBOX_HOST && config.MAILBOX_USER && config.MAILBOX_PASSWORD
+      ? createImapMailbox({
+          host: config.MAILBOX_HOST,
+          port: config.MAILBOX_PORT,
+          user: config.MAILBOX_USER,
+          password: config.MAILBOX_PASSWORD,
+          folder: config.MAILBOX_FOLDER,
+        })
+      : null;
+  const mailChecker = mailbox
+    ? createMailChecker(db, mailbox, { onFinished: (runId) => notifier.handleRun(runId) })
+    : null;
+
   const runner = createTestRunner(db, screenshotDir, {
     email: config.TEST_EMAIL,
     fallbackEmail: config.TEST_EMAIL_FALLBACK,
+    mailCheck: mailbox !== null,
     onFinished: (runId) => notifier.handleRun(runId),
   });
 
@@ -75,8 +93,16 @@ async function main(): Promise<void> {
   // Meldingen die niet verstuurd konden worden (Slack/mail tijdelijk onbereikbaar): elke minuut opnieuw proberen.
   const channels = [notifier.channels.slack && "Slack", notifier.channels.mail && "mail"].filter(Boolean);
   console.log(`  Meldingen: dashboard${channels.length ? ` + ${channels.join(" + ")}` : " (Slack/mail niet ingesteld)"}`);
+  console.log(
+    `  Mailcontrole: ${mailbox ? `aan (${mailbox.label})` : "uit (testmailbox niet ingesteld in .env)"}`,
+  );
+  const checkMail = () =>
+    mailChecker?.tick().catch((error) => console.error("Mailcontrole liep vast:", error));
+  void checkMail(); // direct: tests die nog op mail wachtten toen de tool stopte
+
   const retryTimer = setInterval(() => {
     notifier.retryPending().catch((error) => console.error("Opnieuw versturen van meldingen mislukt:", error));
+    void checkMail();
   }, 60_000);
 
   let stopping = false;

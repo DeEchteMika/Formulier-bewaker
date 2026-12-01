@@ -2,7 +2,7 @@
 
 Lokale tool die automatisch testinzendingen verstuurt via de contactformulieren van klantsites en controleert of dat lukt. Zo valt een kapot formulier op voordat een klant zich afvraagt waarom er geen aanvragen meer binnenkomen.
 
-> **Stand van zaken:** sites beheren, formulieren herkennen, invullen en versturen, de planner, het overzicht, de historie en meldingen (dashboard, Slack, mail) werken. Nog niet gebouwd: controleren of de mail aankomt in een testmailbox (stap 7). Zie [`docs/plan.md`](docs/plan.md).
+> **Stand van zaken:** alle functies uit de opdracht zijn gebouwd: sites beheren, formulieren herkennen, invullen en versturen, planner, mailcontrole, overzicht met historie, en meldingen (dashboard, Slack, mail). Nog te doen: testen met een echte testmailbox, Slack en mail, en de testperiode van 5 werkdagen. Zie [`docs/plan.md`](docs/plan.md).
 
 **Inhoud:** [Installatie](#installatie) · [Instellingen](#instellingen) · [Automatisch starten](#automatisch-starten) · [Gebruik](#gebruik) · [Planning en gemiste tests](#planning-en-gemiste-tests) · [Verhuizen naar een server](#verhuizen-naar-een-server) · [Problemen oplossen](#problemen-oplossen) · [Voor ontwikkelaars](#voor-ontwikkelaars)
 
@@ -59,7 +59,8 @@ Wachtwoorden en sleutels staan in `.env`, nooit in de code. `.env` staat niet in
 | `DATA_DIR` | `./data` | Map voor database en screenshots. |
 | `TEST_EMAIL` | `pdk-formtest@example.com` | E-mailadres dat in formulieren wordt ingevuld. `example.com` is gereserveerd voor tests: mail komt nooit bij een echt persoon. |
 | `TEST_EMAIL_FALLBACK` | _(leeg)_ | Reserve-adres voor één tweede poging als een formulier de inzending weigert (sommige sites keuren `example.com` af). **Moet een echt adres van PDK of jezelf zijn**: het formulier kan er een bevestigingsmail naartoe sturen. Leeg = geen tweede poging. |
-| `MAILBOX_*` | _(leeg)_ | Testmailbox (IMAP). Voor de mailcontrole, stap 7 (nog niet gebouwd). |
+| `MAILBOX_HOST`, `MAILBOX_PORT`, `MAILBOX_USER`, `MAILBOX_PASSWORD` | _(leeg)_, `993` | Testmailbox (IMAP) voor de mailcontrole. Poort 993 = versleuteld vanaf de start, 143 = STARTTLS. Staat aan als host, gebruiker en wachtwoord zijn ingevuld. |
+| `MAILBOX_FOLDER` | `INBOX` | Map in de testmailbox waarin gezocht wordt. |
 | `SLACK_WEBHOOK_URL` | _(leeg)_ | Slack Incoming Webhook: meldingen gaan dan ook naar dat Slack-kanaal. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | _(leeg)_, `587` | Mailserver om meldingen per mail te versturen (poort 465 = versleuteld vanaf de start). |
 | `ALERT_EMAIL_TO`, `ALERT_EMAIL_FROM` | _(leeg)_ | Ontvanger en afzender van meldingsmails. Mail staat aan als `SMTP_HOST` én `ALERT_EMAIL_TO` zijn ingevuld. |
@@ -142,13 +143,28 @@ Een test vult het formulier echt in en verstuurt het. Dat gebeurt volgens de pla
 
 Bezoeken van de tool zijn in de serverlogs van een site herkenbaar aan `PDK-Formulier-bewaker` in de user-agent.
 
+### Mailcontrole
+
+Is de testmailbox ingesteld (`MAILBOX_*` in `.env`), dan controleert de tool na elke verstuurde test of de mail van het formulier ook echt aankomt:
+
+1. Na het versturen krijgt de test de status **Wacht op mail**.
+2. Elke minuut zoekt de tool in de testmailbox naar de **testcode** van die test (in onderwerp of tekst).
+3. **Binnen 15 minuten gevonden** → *Geslaagd*; in de historie staat bijv. "Ontvangen na 1 min 20 s".
+4. **Na 15 minuten niet gevonden** (of te laat binnengekomen) → *Mislukt* met oorzaak "geen mail ontvangen", en een melding.
+5. Stond de tool even uit, dan kijkt hij bij de volgende start alsnog, met het echte tijdstip waarop de mail binnenkwam.
+6. Is de testmailbox onbereikbaar, dan blijft de test wachten; lukt het binnen 15 minuten niet, dan wordt de test *Mislukt* met als oorzaak dat de mailbox niet gecontroleerd kon worden.
+
+Hoe de testmail in de testmailbox komt (zonder dat de klant hem krijgt): zie [`docs/geen-vervuiling.md`](docs/geen-vervuiling.md), punt 1. De tool verandert niets in de mailbox: hij leest alleen.
+
+Zonder testmailbox eindigt een verstuurde test op *Verstuurd* en staat bij Mail "—".
+
 ### Meldingen
 
 Na elke test bepaalt de tool of er een melding nodig is:
 
 | Melding | Wanneer |
 |---|---|
-| ❌ **Test mislukt** | Niet verstuurd, geweigerd, serverfout of pagina onbereikbaar. Met site, formulier en oorzaak. |
+| ❌ **Test mislukt** | Niet verstuurd, geweigerd, serverfout, pagina onbereikbaar, of geen mail binnen 15 minuten. Met site, formulier en oorzaak. |
 | ⚠️ **Geen bevestiging gezien** | Verstuurd, maar geen bedanktekst of foutmelding op de pagina. |
 | ✅ **Weer in orde** | De eerste geslaagde test na een probleem. |
 

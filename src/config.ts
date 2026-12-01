@@ -20,6 +20,7 @@ const configSchema = z.object({
   MAILBOX_PORT: z.preprocess(emptyToUndefined, z.coerce.number().int().default(993)),
   MAILBOX_USER: optional(z.string()),
   MAILBOX_PASSWORD: optional(z.string()),
+  MAILBOX_FOLDER: z.preprocess(emptyToUndefined, z.string().default("INBOX")),
 
   // E-mailadres dat in het formulier wordt ingevuld. example.com is gereserveerd voor tests:
   // geldig van vorm, maar er komt nooit mail aan bij een echt persoon.

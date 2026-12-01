@@ -45,16 +45,18 @@ export function saveSubmitResult(
   id: number,
   result: FormTestResult,
   screenshots: { before: string | null; after: string | null },
+  options: { mailCheck?: boolean } = {},
 ): void {
-  // Tot de mailcontrole (stap 7) er is, eindigt een verstuurde test op 'submitted'.
-  const status: RunStatus = result.submitted && result.outcome !== "rejected" ? "submitted" : "failed";
+  // Verstuurd: met testmailbox wachten op de mail ('waiting_for_mail'), zonder testmailbox klaar ('submitted').
+  const sent = result.submitted && result.outcome !== "rejected";
+  const status: RunStatus = !sent ? "failed" : options.mailCheck ? "waiting_for_mail" : "submitted";
   db.prepare(
     `UPDATE test_runs SET
        status = @status, submit_outcome = @outcome, form_type = @formType, failed_step = @failedStep,
        message = @message, confirmation_text = @confirmation, filled_fields = @filled,
        screenshot_before = @before, screenshot_after = @after,
        submitted_at = CASE WHEN @submitted = 1 THEN ${NOW} ELSE NULL END,
-       finished_at = ${NOW}
+       finished_at = CASE WHEN @status = 'waiting_for_mail' THEN NULL ELSE ${NOW} END
      WHERE id = @id`,
   ).run({
     id,
@@ -68,6 +70,33 @@ export function saveSubmitResult(
     before: screenshots.before,
     after: screenshots.after,
     submitted: result.submitted ? 1 : 0,
+  });
+}
+
+/** Verstuurde tests waarvan de mail nog niet is gevonden. */
+export function listWaitingForMail(db: Db): TestRun[] {
+  return db.prepare("SELECT * FROM test_runs WHERE status = 'waiting_for_mail' ORDER BY id").all() as TestRun[];
+}
+
+/** Rondt de mailcontrole af: geslaagd (mail op tijd) of mislukt (geen of te late mail). */
+export function finishMailCheck(
+  db: Db,
+  id: number,
+  result: { status: "passed" | "failed"; mailReceivedAt: Date | null; message?: string },
+): void {
+  db.prepare(
+    `UPDATE test_runs SET
+       status = @status,
+       mail_received_at = @received,
+       failed_step = CASE WHEN @status = 'failed' THEN 'mail' ELSE failed_step END,
+       message = COALESCE(@message, message),
+       finished_at = ${NOW}
+     WHERE id = @id`,
+  ).run({
+    id,
+    status: result.status,
+    received: result.mailReceivedAt ? result.mailReceivedAt.toISOString() : null,
+    message: result.message ?? null,
   });
 }
 

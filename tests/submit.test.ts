@@ -211,4 +211,31 @@ describe("createTestRunner", () => {
     expect(posts[0]!.fields.bericht).toContain(run.test_code);
     expect(listTestRuns(db, { siteId })).toHaveLength(1);
   });
+
+  it("met testmailbox: verstuurde test wacht daarna op de mail", async () => {
+    const db = openDatabase(":memory:");
+    const siteId = createSite(db, {
+      domain: "voorbeeld.nl",
+      formUrl: `${base}/contact/`,
+      enabled: true,
+      scheduleType: "window",
+      fixedTime: null,
+      windowStart: "09:00",
+      windowEnd: "17:00",
+      frequency: "manual",
+    });
+    const finished: number[] = [];
+    const runner = createTestRunner(db, path.join(tmp, "runs-mail"), {
+      email: "pdk-formtest@example.com",
+      browserProvider: async () => browser,
+      mailCheck: true,
+      onFinished: (id) => {
+        finished.push(id);
+      },
+    });
+    const runId = runner.start(siteId, "manual");
+    await runner.idle();
+    expect(getTestRun(db, runId)).toMatchObject({ status: "waiting_for_mail", finished_at: null });
+    expect(finished).toEqual([runId]);
+  });
 });

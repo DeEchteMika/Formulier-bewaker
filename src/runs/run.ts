@@ -137,10 +137,27 @@ export function submittedLabel(run: Pick<TestRun, "status" | "submit_outcome">):
   }
 }
 
+/** "45 s", "1 min 20 s", "16 min". */
+export function formatDuration(ms: number): string {
+  const seconds = Math.max(0, Math.round(ms / 1000));
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  return rest && minutes < 10 ? `${minutes} min ${rest} s` : `${minutes} min`;
+}
+
 /** Kort label voor de kolom "Mail". "—" = (nog) niet gecontroleerd of niet van toepassing. */
-export function mailLabel(run: Pick<TestRun, "status" | "mail_received_at">): string {
-  if (run.mail_received_at) return "Ontvangen";
+export function mailLabel(
+  run: Pick<TestRun, "status" | "mail_received_at" | "submitted_at" | "failed_step">,
+): string {
+  if (run.mail_received_at) {
+    const after = run.submitted_at
+      ? ` na ${formatDuration(new Date(run.mail_received_at).getTime() - new Date(run.submitted_at).getTime())}`
+      : "";
+    return run.status === "failed" ? `Te laat${after}` : `Ontvangen${after}`;
+  }
   if (run.status === "waiting_for_mail") return "Wacht…";
+  if (run.status === "failed" && run.failed_step === "mail") return "Niet ontvangen";
   return "—";
 }
 

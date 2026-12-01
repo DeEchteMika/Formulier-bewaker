@@ -24,7 +24,11 @@
     <dd><%= r.stepLabel %></dd>
     <% } %>
     <dt>Mail ontvangen</dt>
-    <dd><% if (r.mail_received_at) { %>Ontvangen<% } else if (r.status === "submitted") { %><span class="muted">Nog niet gecontroleerd. Dat gebeurt zodra de testmailbox is ingesteld.</span><% } else { %><span class="muted">—</span><% } %></dd>
+    <dd>
+      <% if (r.status === "waiting_for_mail") { %>Wacht op de mail (de tool kijkt elke minuut, maximaal 15 minuten)
+      <% } else if (r.status === "submitted") { %><span class="muted">Nog niet gecontroleerd. Dat gebeurt zodra de testmailbox is ingesteld.</span>
+      <% } else { %><%= r.mailLabel %><% } %>
+    </dd>
   </dl>
 <% } %>
 

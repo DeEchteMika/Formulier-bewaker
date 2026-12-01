@@ -298,7 +298,7 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
     if (request.query.melding === "deleted") notice = "De site en zijn testresultaten zijn verwijderd.";
 
     const busy = sites.some((s) => s.check_status === "running" || s.lastRun?.status === "running");
-    return render(reply, "./dashboard", { title: "Overzicht", sites, stats, notice, refresh: busy ? 3 : null });
+    return render(reply, "./dashboard", { title: "Overzicht", sites, stats, notice, refresh: busy ? 3 : sites.some((s) => s.lastRun?.status === "waiting_for_mail") ? 30 : null });
   });
 
   // Site toevoegen
@@ -340,7 +340,8 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
       daySummary: daySummary(days),
       roleLabels: ROLE_LABELS,
       notice: noticeFor ? noticeFor(site.domain) : null,
-      refresh: site.check_status === "running" || running ? 3 : null,
+      refresh:
+        site.check_status === "running" || running ? 3 : runs.some((r) => r.status === "waiting_for_mail") ? 30 : null,
     });
   });
 
@@ -374,7 +375,7 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
       title: `Test ${run.test_code}`,
       nav: "history",
       run: runView(run),
-      refresh: run.status === "running" ? 3 : null,
+      refresh: run.status === "running" ? 3 : run.status === "waiting_for_mail" ? 30 : null,
     });
   });
 
@@ -388,7 +389,11 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
       nav: "history",
       site,
       runs,
-      refresh: runs.some((run) => run.status === "running") ? 3 : null,
+      refresh: runs.some((run) => run.status === "running")
+        ? 3
+        : runs.some((run) => run.status === "waiting_for_mail")
+          ? 30
+          : null,
     });
   });
 

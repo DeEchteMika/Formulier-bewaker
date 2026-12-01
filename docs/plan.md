@@ -16,7 +16,7 @@ Status: ⬜ open · 🔄 bezig · ✅ klaar
 | 6 | Formulier invullen en versturen met testgegevens en testcode (Gravity Forms + herkende andere formulieren), knop "Nu testen" (telt mee voor max. 1 per dag), historie op sitepagina, detailpagina per test en pagina "Historie" | ✅ |
 | 6b | Interface overzichtelijker: dashboard toont laatste test, sitepagina met één hoofdknop, details uitklapbaar, historie compacter | ✅ |
 | 6c | Tweede poging met reserve-adres bij een geweigerde inzending | ✅ gebouwd; staat uit tot er een eigen reserve-adres in `.env` staat |
-| 7 | Mailbox controleren (binnen 15 minuten); kolom "mail ontvangen" in de historie | ⬜ |
+| 7 | Mailbox controleren (binnen 15 minuten); kolom "mail ontvangen" in de historie | 🔄 gebouwd (IMAP), getest met nagebootste mailbox; nog testen met een echte testmailbox |
 | 8 | Planner: vast tijdstip of tijdvak, frequentie, max. 1 test per dag, gemiste tests inhalen | 🔄 gebouwd, wacht op test |
 | 8b | Knoppen "Planning" (vaste planning instellen) en "Test inplannen" (één losse test op een gekozen moment) | 🔄 gebouwd, wacht op test |
 | 9 | Meldingen in het dashboard (linkerbalk + pagina Meldingen) en via Slack en/of mail, met nieuwe pogingen bij storing | 🔄 gebouwd; Slack/mail nog echt testen zodra webhook of SMTP-gegevens er zijn |
