@@ -1,38 +1,36 @@
 <%
   /* Tabel met tests. Gebruik: include("./runs-table", { runs, showSite }) */
+  const mailPending = it.runs.some(function (run) { return run.status === "submitted" && !run.mail_received_at; });
 %>
 <% if (it.runs.length === 0) { %>
   <p class="muted">Nog geen tests in de afgelopen 30 dagen.</p>
 <% } else { %>
 <div class="table-wrap">
-  <table class="runs">
+  <table class="list">
     <thead>
       <tr>
-        <th scope="col">Datum</th>
+        <th scope="col">Wanneer</th>
         <% if (it.showSite) { %><th scope="col">Site</th><% } %>
-        <th scope="col">Soort</th>
-        <th scope="col">Verstuurd</th>
-        <th scope="col">Mail ontvangen</th>
         <th scope="col">Uitkomst</th>
-        <th scope="col"><span class="visually-hidden">Details</span></th>
+        <th scope="col">Mail</th>
+        <th scope="col">Soort</th>
       </tr>
     </thead>
     <tbody>
       <% it.runs.forEach(function (run) { %>
-      <tr>
-        <td class="nowrap"><%= run.started %></td>
-        <% if (it.showSite) { %><td><a href="/sites/<%= run.site_id %>"><%= run.domain %></a></td><% } %>
-        <td><%= run.trigger %></td>
-        <td><%= run.submittedLabel %></td>
-        <td class="<%= run.mail_received_at ? '' : 'muted' %>"><%= run.mailLabel %></td>
+      <tr class="row-link">
+        <td class="nowrap"><a class="row-anchor" href="/tests/<%= run.id %>"><%= run.when %></a></td>
+        <% if (it.showSite) { %><td class="strong"><%= run.domain %></td><% } %>
         <td>
           <span class="badge <%= run.badge.tone %>"><%= run.badge.label %></span>
-          <% if (run.message && run.status !== "running") { %><div class="small muted run-message"><%= run.message %></div><% } %>
+          <% if (run.reason) { %><div class="sub reason"><%= run.reason %></div><% } %>
         </td>
-        <td class="actions"><a href="/tests/<%= run.id %>">Details</a></td>
+        <td class="<%= run.mail_received_at ? '' : 'muted' %>"><%= run.mailLabel %></td>
+        <td class="muted"><%= run.trigger %></td>
       </tr>
       <% }) %>
     </tbody>
   </table>
 </div>
+<% if (mailPending) { %><p class="footnote">Mail "—": nog niet gecontroleerd. Dat gebeurt zodra de testmailbox is ingesteld.</p><% } %>
 <% } %>

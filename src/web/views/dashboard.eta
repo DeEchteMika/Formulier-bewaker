@@ -11,42 +11,41 @@
 <% if (it.sites.length === 0) { %>
 <div class="empty">
   <p><strong>Nog geen sites.</strong></p>
-  <p>Voeg je eerste site toe. Een domeinnaam is genoeg; de tool zoekt standaard op <code>/contact/</code>.</p>
+  <p>Een domeinnaam is genoeg; de tool zoekt het formulier standaard op <code>/contact/</code>.</p>
   <a class="button primary" href="/sites/new">+ Site toevoegen</a>
 </div>
 <% } else { %>
 <div class="table-wrap">
-  <table class="sites">
+  <table class="list">
     <thead>
       <tr>
         <th scope="col">Site</th>
-        <th scope="col">Formulier</th>
+        <th scope="col">Laatste test</th>
         <th scope="col">Planning</th>
-        <th scope="col">Status</th>
-        <th scope="col"><span class="visually-hidden">Acties</span></th>
       </tr>
     </thead>
     <tbody>
       <% it.sites.forEach(function (site) { %>
-      <tr class="<%= site.enabled ? '' : 'is-disabled' %>">
-        <td class="domain"><a href="/sites/<%= site.id %>"><%= site.domain %></a></td>
+      <tr class="row-link<%= site.enabled ? '' : ' is-disabled' %>">
         <td>
-          <a href="<%= site.formUrl %>" target="_blank" rel="noopener"><%= site.formLabel %></a>
-          <% if (site.form_url) { %><span class="tag">afwijkend</span><% } %>
-          <div class="check-line">
-            <span class="badge <%= site.badge.tone %>"><%= site.badge.label %></span>
-            <% if (site.lastCheck && site.check_status !== "running") { %><span class="muted small"><%= site.lastCheck %></span><% } %>
-          </div>
+          <a class="row-anchor strong" href="/sites/<%= site.id %>"><%= site.domain %></a>
+          <% if (site.check_status === "running") { %>
+            <div class="sub">Formulier controleren…</div>
+          <% } else if (site.formProblem) { %>
+            <div class="sub text-<%= site.formProblem.tone %>"><%= site.formProblem.label %></div>
+          <% } else { %>
+            <div class="sub"><%= site.formLabel %></div>
+          <% } %>
         </td>
-        <td><%= site.scheduleLabel %></td>
-        <td><span class="status <%= site.enabled ? 'on' : 'off' %>"><%= site.enabled ? 'Actief' : 'Uit' %></span></td>
-        <td class="actions">
-          <a href="/sites/<%= site.id %>">Details</a>
-          <a href="/sites/<%= site.id %>/edit">Wijzigen</a>
-          <form method="post" action="/sites/<%= site.id %>/toggle">
-            <button type="submit" class="link"><%= site.enabled ? 'Uitschakelen' : 'Inschakelen' %></button>
-          </form>
+        <td>
+          <% if (site.lastRun) { %>
+            <span class="badge <%= site.lastRun.badge.tone %>"><%= site.lastRun.badge.label %></span>
+            <span class="when"><%= site.lastRun.when %></span>
+          <% } else { %>
+            <span class="muted">Nog niet getest</span>
+          <% } %>
         </td>
+        <td class="<%= site.enabled ? '' : 'muted' %>"><%= site.planning %></td>
       </tr>
       <% }) %>
     </tbody>

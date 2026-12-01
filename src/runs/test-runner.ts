@@ -7,7 +7,7 @@ import type { Db } from "../db/database.ts";
 import { getBrowser } from "../forms/browser.ts";
 import { runFormTest } from "../forms/submit.ts";
 import { JobQueue } from "../queue.ts";
-import { getSite } from "../sites/repository.ts";
+import { getSite, saveCheckResult } from "../sites/repository.ts";
 import { formUrlFor } from "../sites/site.ts";
 import { createTestRun, failTestRun, getTestRun, saveSubmitResult } from "./repository.ts";
 import type { Trigger } from "./run.ts";
@@ -57,6 +57,10 @@ export function createTestRunner(db: Db, screenshotDir: string, options: TestRun
         before: result.screenshotBefore ? before : null,
         after: result.screenshotAfter ? after : null,
       });
+      // De test heeft de pagina net bekeken: werk de formuliercontrole van de site bij, zodat die nooit verouderd is.
+      if (result.check) {
+        saveCheckResult(db, site.id, { ...result.check, screenshot: getSite(db, site.id)?.check_screenshot ?? null });
+      }
       console.log(`[${time}] Test ${run.test_code} ${site.domain}: ${result.message}`);
     } catch (error) {
       const reason = error instanceof Error ? error.message.split("\n")[0] : String(error);

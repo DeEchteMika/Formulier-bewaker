@@ -3,7 +3,7 @@
 import type { Browser, Page, Response } from "playwright";
 import { readOutcome } from "./analyze-page.ts";
 import { newContext } from "./browser.ts";
-import { httpReason, openPage, redirectNote, screenshot } from "./check.ts";
+import { type CheckDetails, type CheckStatus, httpReason, openPage, redirectNote, screenshot } from "./check.ts";
 import { type DetectedField, type Detection, detectForm, hasVisibleCaptcha } from "./detect.ts";
 import { ROLE_LABELS, shouldFill, type TestData, valueFor } from "./fields.ts";
 
@@ -24,6 +24,8 @@ export interface FilledField {
 }
 
 export interface FormTestResult {
+  /** Wat de tool op de pagina aantrof; daarmee wordt ook de formuliercontrole van de site bijgewerkt. */
+  check: { status: CheckStatus; message: string; details: CheckDetails | null } | null;
   outcome: SubmitOutcome;
   failedStep: FailedStep | null;
   message: string;
@@ -146,7 +148,9 @@ export async function runFormTest(browser: Browser, options: FormTestOptions): P
   const context = await newContext(browser);
   const page = await context.newPage();
 
+  let check: FormTestResult["check"] = null;
   const result = (partial: Partial<FormTestResult> & Pick<FormTestResult, "outcome" | "message">): FormTestResult => ({
+    check,
     failedStep: null,
     formType: null,
     filled: [],
@@ -161,6 +165,7 @@ export async function runFormTest(browser: Browser, options: FormTestOptions): P
     // 1. Pagina openen
     const opened = await openPage(page, url);
     if (!opened.ok) {
+      check = { status: "page_error", message: opened.message, details: null };
       return result({
         outcome: "page_error",
         failedStep: "page",
@@ -172,6 +177,14 @@ export async function runFormTest(browser: Browser, options: FormTestOptions): P
     // 2. Formulier zoeken
     const detection = await detectForm(page, url);
     const formType = detection.type;
+    {
+      const { type, message, ...rest } = detection;
+      check = {
+        status: type,
+        message: message + redirectNote(url, opened.finalUrl),
+        details: { ...rest, requestedUrl: url, finalUrl: opened.finalUrl, httpStatus: opened.httpStatus },
+      };
+    }
     if (detection.type === "no_form" || detection.type === "unknown_form" || detection.formIndex === null) {
       return result({
         outcome: "not_submitted",
@@ -316,6 +329,7 @@ export async function runFormTest(browser: Browser, options: FormTestOptions): P
     }
     return {
       ...decided,
+      check,
       message: decided.message + redirectNote(url, opened.finalUrl),
       formType,
       filled: fill.filled,

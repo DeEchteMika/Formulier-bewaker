@@ -23,6 +23,7 @@ import {
   checkBadge,
   checkDetailsOf,
   formatDateTime,
+  formatWhen,
   formUrlFor,
   formUrlLabel,
   scheduleLabel,
@@ -38,6 +39,7 @@ import {
 import {
   createTestRun,
   getTestRunWithDomain,
+  latestRunPerSite,
   listTestRuns,
   runningTestRun,
   type RunWithDomain,
@@ -47,6 +49,7 @@ import {
   filledFieldsOf,
   mailLabel,
   runBadge,
+  runReason,
   STEP_LABELS,
   submittedLabel,
   TRIGGER_LABELS,
@@ -58,12 +61,12 @@ const stylesheet = readFileSync(new URL("./public/style.css", import.meta.url), 
 
 /** Meldingen bovenaan een pagina na een actie (via ?melding=...). */
 const NOTICES: Record<string, (domain: string) => string> = {
-  added: (d) => `${d} is toegevoegd. De tool controleert nu of er een formulier staat.`,
+  added: (d) => `${d} is toegevoegd. De tool kijkt nu of er een formulier staat.`,
   updated: (d) => `${d} is gewijzigd.`,
   updated_check: (d) => `${d} is gewijzigd. De formulier-URL is veranderd, dus de tool controleert opnieuw.`,
   enabled: (d) => `${d} is ingeschakeld.`,
   disabled: (d) => `${d} is uitgeschakeld. De historie blijft bewaard.`,
-  check: (d) => `Formuliercontrole voor ${d} gestart.`,
+  check: (d) => `De tool kijkt opnieuw welk formulier er op ${d} staat.`,
 };
 
 export interface ServerOptions {
@@ -94,16 +97,22 @@ function valuesFromSite(site: Site): FormValues {
   };
 }
 
+/** Formulierprobleem dat op het dashboard opvalt; null als er niets aan de hand is. */
+const PROBLEM_STATUSES = new Set(["no_form", "unknown_form", "page_error", "error"]);
+
 /** Alles wat de templates over een site nodig hebben. */
 function siteView(site: Site) {
+  const badge = checkBadge(site);
   return {
     ...site,
     formUrl: formUrlFor(site),
     formLabel: formUrlLabel(site),
     scheduleLabel: scheduleLabel(site),
-    badge: checkBadge(site),
+    planning: site.enabled ? scheduleLabel(site) : "Uitgeschakeld",
+    badge,
+    formProblem: site.check_status && PROBLEM_STATUSES.has(site.check_status) ? badge : null,
     details: checkDetailsOf(site),
-    lastCheck: formatDateTime(site.last_check_at),
+    lastCheck: formatWhen(site.last_check_at),
   };
 }
 
@@ -112,7 +121,9 @@ function runView(run: RunWithDomain) {
   return {
     ...run,
     badge: runBadge(run),
+    reason: runReason(run),
     trigger: TRIGGER_LABELS[run.triggered_by],
+    when: formatWhen(run.started_at),
     started: formatDateTime(run.started_at),
     submittedLabel: submittedLabel(run),
     mailLabel: mailLabel(run),
@@ -183,7 +194,14 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
 
   // Dashboard
   app.get<{ Querystring: { melding?: string; site?: string } }>("/", (request, reply) => {
-    const sites = listSites(db).map(siteView);
+    const latest = latestRunPerSite(db);
+    const sites = listSites(db).map((site) => {
+      const run = latest.get(site.id);
+      return {
+        ...siteView(site),
+        lastRun: run ? { ...run, badge: runBadge(run), when: formatWhen(run.started_at), reason: runReason(run) } : null,
+      };
+    });
 
     let notice: string | null = null;
     const noticeFor = NOTICES[request.query.melding ?? ""];
@@ -191,7 +209,7 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
     if (noticeFor && noticeSite) notice = noticeFor(noticeSite.domain);
     if (request.query.melding === "deleted") notice = "De site en zijn testresultaten zijn verwijderd.";
 
-    const busy = sites.some((s) => s.check_status === "running");
+    const busy = sites.some((s) => s.check_status === "running" || s.lastRun?.status === "running");
     return render(reply, "./dashboard", { title: "Sites", sites, notice, refresh: busy ? 3 : null });
   });
 
@@ -318,7 +336,7 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
     if (!site) return notFound(reply);
     const enable = !site.enabled;
     setSiteEnabled(db, site.id, enable);
-    return reply.redirect(`/?melding=${enable ? "enabled" : "disabled"}&site=${site.id}`, 303);
+    return reply.redirect(`/sites/${site.id}?melding=${enable ? "enabled" : "disabled"}`, 303);
   });
 
   // Site verwijderen: eerst een bevestigingspagina, pas na "Ja, verwijderen" echt weg.

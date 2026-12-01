@@ -55,13 +55,15 @@ Start de tool met `npm start` en open **http://localhost:3000** in je browser. H
 | Frequentie | Alleen werkdagen (standaard), dagelijks, of alleen handmatig (geen planning). Nooit vaker dan één keer per dag. |
 | Actief | Uitvinken = de site wordt niet meer getest. De historie blijft bewaard. |
 
-**Wijzigen of uitschakelen:** via **Wijzigen** of **Uitschakelen** in het overzicht.
+**Overzicht:** het dashboard toont per site de uitkomst van de laatste test en de planning. Klik op een rij voor de sitepagina. Een probleem met het formulier (bijv. geen formulier gevonden) staat onder de domeinnaam.
 
-**Verwijderen:** via **Verwijderen** op de sitepagina. Na bevestiging verdwijnen de site, alle testresultaten en screenshots. Wil je de historie bewaren, kies dan **Uitschakelen**.
+**Wijzigen of uitschakelen:** via **Wijzigen** op de sitepagina; uitschakelen = het vinkje **Actief** uitzetten. Een uitgeschakelde site toont op de sitepagina een knop **Inschakelen**.
+
+**Verwijderen:** via **Site verwijderen…** onderaan de wijzigpagina. Na bevestiging verdwijnen de site, alle testresultaten en screenshots. Wil je de historie bewaren, schakel de site dan uit.
 
 ### Formuliercontrole
 
-Na het toevoegen van een site, of als de formulier-URL verandert, opent de tool de pagina in een onzichtbare browser en kijkt wat er staat. Zelf opnieuw laten controleren kan met **Nu controleren** op de sitepagina (klik op het domein).
+Na het toevoegen van een site, of als de formulier-URL verandert, opent de tool de pagina in een onzichtbare browser en kijkt wat er staat. Zelf opnieuw laten controleren kan met **Opnieuw controleren** op de sitepagina. Elke test werkt deze controle ook bij, zodat hij nooit verouderd is.
 
 | Uitkomst | Betekenis |
 |---|---|

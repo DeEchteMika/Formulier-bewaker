@@ -86,3 +86,7 @@
     <a href="<%= it.back %>" class="button">Annuleren</a>
   </div>
 </form>
+
+<% if (it.site) { %>
+<p class="danger-link"><a href="/sites/<%= it.site.id %>/delete">Site verwijderen…</a></p>
+<% } %>

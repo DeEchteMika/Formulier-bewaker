@@ -75,11 +75,18 @@ export function submittedLabel(run: Pick<TestRun, "status" | "submit_outcome">):
   }
 }
 
+/** Kort label voor de kolom "Mail". "—" = (nog) niet gecontroleerd of niet van toepassing. */
 export function mailLabel(run: Pick<TestRun, "status" | "mail_received_at">): string {
   if (run.mail_received_at) return "Ontvangen";
-  if (run.status === "running" || run.status === "failed") return "—";
   if (run.status === "waiting_for_mail") return "Wacht…";
-  return "Nog niet gecontroleerd";
+  return "—";
+}
+
+/** Reden die in een overzicht onder de uitkomst staat: alleen als er iets misging of onduidelijk is. */
+export function runReason(run: Pick<TestRun, "status" | "submit_outcome" | "message">): string | null {
+  if (run.status === "failed") return run.message;
+  if (run.status === "submitted" && run.submit_outcome === "unconfirmed") return "Geen bevestiging op de pagina gezien.";
+  return null;
 }
 
 export const TRIGGER_LABELS: Record<Trigger, string> = { manual: "Handmatig", scheduled: "Gepland" };

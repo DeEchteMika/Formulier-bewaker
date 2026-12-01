@@ -68,6 +68,21 @@ export function checkBadge(site: Pick<Site, "check_status" | "check_details">): 
   }
 }
 
+/** Korte, leesbare tijd: "Vandaag 14:55", "Gisteren 09:10", "28 nov 10:12" of "28 nov 2025". */
+export function formatWhen(iso: string | null, now = new Date()): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  const time = date.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+  const day = (d: Date) => d.toLocaleDateString("sv-SE");
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (day(date) === day(now)) return `Vandaag ${time}`;
+  if (day(date) === day(yesterday)) return `Gisteren ${time}`;
+  const sameYear = date.getFullYear() === now.getFullYear();
+  const dayMonth = date.toLocaleDateString("nl-NL", { day: "numeric", month: "short" }).replace(".", "");
+  return sameYear ? `${dayMonth} ${time}` : `${dayMonth} ${date.getFullYear()}`;
+}
+
 /** Datum en tijd in Nederlandse notatie, bijv. "01-12-2026 13:34". */
 export function formatDateTime(iso: string | null): string {
   if (!iso) return "";

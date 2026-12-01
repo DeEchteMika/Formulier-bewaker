@@ -93,6 +93,17 @@ export function runningTestRun(db: Db, siteId: number): TestRun | undefined {
     | undefined;
 }
 
+/** De laatste test van elke site, per site-id. */
+export function latestRunPerSite(db: Db): Map<number, TestRun> {
+  const rows = db
+    .prepare(
+      `SELECT * FROM test_runs t
+       WHERE t.id = (SELECT id FROM test_runs WHERE site_id = t.site_id ORDER BY started_at DESC, id DESC LIMIT 1)`,
+    )
+    .all() as TestRun[];
+  return new Map(rows.map((run) => [run.site_id, run]));
+}
+
 /** Tests van de afgelopen dagen, nieuwste eerst. Zonder siteId: van alle sites. */
 export function listTestRuns(db: Db, options: { siteId?: number; days?: number } = {}): RunWithDomain[] {
   const { siteId, days = 30 } = options;

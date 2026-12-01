@@ -155,8 +155,12 @@ describe("webinterface", () => {
 
     const sitePage = await app.inject(`/sites/${site!.id}`);
     expect(sitePage.body).toContain("Nu testen");
-    expect(sitePage.body).toContain("Ja, bevestigd");
-    expect(sitePage.body).toContain("Nog niet gecontroleerd");
+    expect(sitePage.body).toContain("Verstuurd");
+    expect(sitePage.body).toContain("nog niet gecontroleerd");
+
+    const dashboard = await app.inject("/");
+    expect(dashboard.body).toContain("Laatste test");
+    expect(dashboard.body).toMatch(/Verstuurd<\/span>\s*<span class="when">Vandaag/);
 
     const detail = await app.inject(response.headers.location as string);
     expect(detail.body).toMatch(/PDK-FORMTEST-\d{4}-\d{2}-\d{2}-R\d+/);
