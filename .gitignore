@@ -1,0 +1,27 @@
+# Geheimen
+.env
+.env.*
+!.env.example
+
+# Lokale data (database, screenshots, logs)
+data/
+*.db
+*.sqlite
+*.sqlite3
+logs/
+*.log
+
+# Afhankelijkheden en builds
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+dist/
+build/
+
+# Editor / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
