@@ -1,0 +1,108 @@
+// Testinzendingen opslaan en ophalen.
+
+import type { Db } from "../db/database.ts";
+import type { FormTestResult } from "../forms/submit.ts";
+import { type RunStatus, type TestRun, testCodeFor, type Trigger } from "./run.ts";
+
+export type RunWithDomain = TestRun & { domain: string };
+
+const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
+
+export function getTestRun(db: Db, id: number): TestRun | undefined {
+  return db.prepare("SELECT * FROM test_runs WHERE id = ?").get(id) as TestRun | undefined;
+}
+
+export function getTestRunWithDomain(db: Db, id: number): RunWithDomain | undefined {
+  return db
+    .prepare("SELECT test_runs.*, sites.domain FROM test_runs JOIN sites ON sites.id = test_runs.site_id WHERE test_runs.id = ?")
+    .get(id) as RunWithDomain | undefined;
+}
+
+/** Maakt een nieuwe test aan (status 'running') met een unieke testcode. */
+export function createTestRun(db: Db, siteId: number, trigger: Trigger, formUrl: string, now = new Date()): TestRun {
+  return db.transaction(() => {
+    const { lastInsertRowid } = db
+      .prepare("INSERT INTO test_runs (site_id, triggered_by, test_code, form_url, started_at) VALUES (?, ?, '', ?, ?)")
+      .run(siteId, trigger, formUrl, now.toISOString());
+    const id = Number(lastInsertRowid);
+    db.prepare("UPDATE test_runs SET test_code = ? WHERE id = ?").run(testCodeFor(now, id), id);
+    return getTestRun(db, id)!;
+  })();
+}
+
+/** Slaat de uitkomst van het invullen en versturen op. */
+export function saveSubmitResult(
+  db: Db,
+  id: number,
+  result: FormTestResult,
+  screenshots: { before: string | null; after: string | null },
+): void {
+  // Tot de mailcontrole (stap 7) er is, eindigt een verstuurde test op 'submitted'.
+  const status: RunStatus = result.submitted && result.outcome !== "rejected" ? "submitted" : "failed";
+  db.prepare(
+    `UPDATE test_runs SET
+       status = @status, submit_outcome = @outcome, form_type = @formType, failed_step = @failedStep,
+       message = @message, confirmation_text = @confirmation, filled_fields = @filled,
+       screenshot_before = @before, screenshot_after = @after,
+       submitted_at = CASE WHEN @submitted = 1 THEN ${NOW} ELSE NULL END,
+       finished_at = ${NOW}
+     WHERE id = @id`,
+  ).run({
+    id,
+    status,
+    outcome: result.outcome,
+    formType: result.formType,
+    failedStep: result.failedStep,
+    message: result.message,
+    confirmation: result.confirmation,
+    filled: JSON.stringify(result.filled),
+    before: screenshots.before,
+    after: screenshots.after,
+    submitted: result.submitted ? 1 : 0,
+  });
+}
+
+export function failTestRun(db: Db, id: number, message: string): void {
+  db.prepare(`UPDATE test_runs SET status = 'failed', message = ?, finished_at = ${NOW} WHERE id = ?`).run(message, id);
+}
+
+/** Tests die nog "bezig" stonden toen de tool stopte, krijgen een duidelijke status. */
+export function resetInterruptedRuns(db: Db): number {
+  return db
+    .prepare(
+      `UPDATE test_runs SET status = 'failed', message = 'Test onderbroken omdat de tool werd gestopt.', finished_at = ${NOW}
+       WHERE status = 'running'`,
+    )
+    .run().changes;
+}
+
+/** De test van vandaag (lokale tijd) voor deze site, als die er is. Voor de regel "max. 1 test per dag". */
+export function testRunToday(db: Db, siteId: number): TestRun | undefined {
+  return db
+    .prepare(
+      `SELECT * FROM test_runs
+       WHERE site_id = ? AND date(started_at, 'localtime') = date('now', 'localtime')
+       ORDER BY started_at DESC LIMIT 1`,
+    )
+    .get(siteId) as TestRun | undefined;
+}
+
+export function runningTestRun(db: Db, siteId: number): TestRun | undefined {
+  return db.prepare("SELECT * FROM test_runs WHERE site_id = ? AND status = 'running' LIMIT 1").get(siteId) as
+    | TestRun
+    | undefined;
+}
+
+/** Tests van de afgelopen dagen, nieuwste eerst. Zonder siteId: van alle sites. */
+export function listTestRuns(db: Db, options: { siteId?: number; days?: number } = {}): RunWithDomain[] {
+  const { siteId, days = 30 } = options;
+  const since = `strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-${Math.floor(days)} days')`;
+  const where = siteId === undefined ? "" : "AND test_runs.site_id = @siteId";
+  return db
+    .prepare(
+      `SELECT test_runs.*, sites.domain FROM test_runs JOIN sites ON sites.id = test_runs.site_id
+       WHERE test_runs.started_at >= ${since} ${where}
+       ORDER BY test_runs.started_at DESC, test_runs.id DESC`,
+    )
+    .all(siteId === undefined ? {} : { siteId }) as RunWithDomain[];
+}

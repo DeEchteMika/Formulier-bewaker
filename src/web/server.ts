@@ -35,6 +35,23 @@ import {
   type FormValues,
   parseSiteForm,
 } from "../sites/validation.ts";
+import {
+  createTestRun,
+  getTestRunWithDomain,
+  listTestRuns,
+  runningTestRun,
+  type RunWithDomain,
+  testRunToday,
+} from "../runs/repository.ts";
+import {
+  filledFieldsOf,
+  mailLabel,
+  runBadge,
+  STEP_LABELS,
+  submittedLabel,
+  TRIGGER_LABELS,
+} from "../runs/run.ts";
+import { ROLE_LABELS } from "../forms/fields.ts";
 
 const viewsDir = fileURLToPath(new URL("./views", import.meta.url));
 const stylesheet = readFileSync(new URL("./public/style.css", import.meta.url), "utf8");
@@ -52,6 +69,8 @@ const NOTICES: Record<string, (domain: string) => string> = {
 export interface ServerOptions {
   /** Start een formuliercontrole op de achtergrond. */
   requestCheck?: (siteId: number) => void;
+  /** Start een test (invullen en versturen) op de achtergrond en geeft het id van de test terug. */
+  startTest?: (siteId: number) => number;
   /** Map met screenshots van de formuliercontrole. */
   screenshotDir?: string;
 }
@@ -88,8 +107,27 @@ function siteView(site: Site) {
   };
 }
 
+/** Alles wat de templates over een test nodig hebben. */
+function runView(run: RunWithDomain) {
+  return {
+    ...run,
+    badge: runBadge(run),
+    trigger: TRIGGER_LABELS[run.triggered_by],
+    started: formatDateTime(run.started_at),
+    submittedLabel: submittedLabel(run),
+    mailLabel: mailLabel(run),
+    stepLabel: run.failed_step ? (STEP_LABELS[run.failed_step] ?? run.failed_step) : null,
+    filled: filledFieldsOf(run),
+  };
+}
+
 export async function buildServer(db: Db, options: ServerOptions = {}): Promise<FastifyInstance> {
-  const { requestCheck = () => {}, screenshotDir } = options;
+  const {
+    requestCheck = () => {},
+    // Zonder testrunner (bijv. in tests van de interface) wordt de test alleen aangemaakt, niet uitgevoerd.
+    startTest = (siteId: number) => createTestRun(db, siteId, "manual", formUrlFor(getSite(db, siteId)!)).id,
+    screenshotDir,
+  } = options;
   const app = Fastify({ logger: false });
   await app.register(formbody);
 
@@ -182,11 +220,60 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
     if (!site) return notFound(reply);
     const view = siteView(site);
     const noticeFor = NOTICES[request.query.melding ?? ""];
+    const runs = listTestRuns(db, { siteId: site.id }).map(runView);
+    const running = runs.some((run) => run.status === "running");
     return render(reply, "./site", {
       title: site.domain,
       site: view,
+      runs,
+      roleLabels: ROLE_LABELS,
       notice: noticeFor ? noticeFor(site.domain) : null,
-      refresh: site.check_status === "running" ? 3 : null,
+      refresh: site.check_status === "running" || running ? 3 : null,
+    });
+  });
+
+  // Eenmalig testen: invullen en versturen. Max. 1 test per dag; een tweede test vraagt om bevestiging.
+  app.post<IdParams>("/sites/:id/test", (request, reply) => {
+    const site = findSite(request.params.id);
+    if (!site) return notFound(reply);
+
+    const running = runningTestRun(db, site.id);
+    if (running) return reply.redirect(`/tests/${running.id}`, 303);
+
+    const confirmed = (request.body as Record<string, unknown> | undefined)?.confirm === "1";
+    const today = testRunToday(db, site.id);
+    if (today && !confirmed) {
+      return render(reply, "./site-test-confirm", {
+        title: `${site.domain} opnieuw testen`,
+        site,
+        previous: { ...today, time: new Date(today.started_at).toLocaleTimeString("nl-NL", { timeStyle: "short" }) },
+      });
+    }
+    const runId = startTest(site.id);
+    return reply.redirect(`/tests/${runId}`, 303);
+  });
+
+  // Eén test in detail
+  app.get<IdParams>("/tests/:id", (request, reply) => {
+    const id = parseId(request.params.id);
+    const run = id === null ? undefined : getTestRunWithDomain(db, id);
+    if (!run) return notFound(reply);
+    return render(reply, "./test", {
+      title: `Test ${run.test_code}`,
+      nav: "history",
+      run: runView(run),
+      refresh: run.status === "running" ? 3 : null,
+    });
+  });
+
+  // Historie van alle sites
+  app.get("/historie", (_request, reply) => {
+    const runs = listTestRuns(db).map(runView);
+    return render(reply, "./history", {
+      title: "Historie",
+      nav: "history",
+      runs,
+      refresh: runs.some((run) => run.status === "running") ? 3 : null,
     });
   });
 

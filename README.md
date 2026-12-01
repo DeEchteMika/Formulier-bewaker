@@ -73,6 +73,25 @@ Na het toevoegen van een site, of als de formulier-URL verandert, opent de tool 
 
 De sitepagina toont ook de gevonden spambeveiliging en een **screenshot** van wat de tool zag. Zoek-, inlog- en nieuwsbriefformulieren (één veld) tellen niet als contactformulier.
 
+Naast Gravity Forms herkent de tool ook andere formulieren (bijv. Contact Form 7 of een eigen formulier) als hij **elk verplicht veld zeker herkent**: naam, e-mail, telefoon, bericht, onderwerp, bedrijf, toestemming of een keuzelijst. Staat er een verplicht veld dat hij niet kent, dan meldt hij dat en vult hij niets in.
+
+### Testen
+
+**Nu testen** op de sitepagina vult het formulier echt in en verstuurt het:
+
+| Veld | Ingevulde waarde |
+|---|---|
+| Naam | `PDK Formtest` |
+| E-mail | `TEST_EMAIL` uit `.env` (standaard `pdk-formtest@example.com`) |
+| Telefoon | `0000000000` |
+| Bericht / onderwerp | `PDK-FORMTEST-2026-12-01-R17 — automatische test, niet beantwoorden` |
+
+De testcode bevat de datum en een volgnummer, zodat elke test uniek herkenbaar is. Verborgen velden (honeypots) blijven leeg; captcha's worden niet omzeild. Een formulier wordt maximaal één keer per dag getest: wie vaker op **Nu testen** drukt, krijgt eerst een bevestigingsvraag.
+
+Na het versturen kijkt de tool of er een bevestiging verschijnt (bedanktekst, Gravity Forms-bevestiging of een doorverwijzing naar een bedankpagina) of een foutmelding.
+
+**Historie:** elke test staat op de sitepagina (30 dagen) en onder **Historie** in het menu (alle sites). Per test is er een detailpagina met wat er in welk veld is ingevuld, de bevestiging of fout, en screenshots van vóór en na het versturen.
+
 Bezoeken van de tool zijn in de serverlogs van een site herkenbaar aan `PDK-Formulier-bewaker` in de user-agent.
 
 ## Instellingen

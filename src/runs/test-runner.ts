@@ -1,0 +1,78 @@
+// Voert testinzendingen uit op de achtergrond en slaat het resultaat en de screenshots op.
+
+import { mkdirSync, rmSync } from "node:fs";
+import path from "node:path";
+import type { Browser } from "playwright";
+import type { Db } from "../db/database.ts";
+import { getBrowser } from "../forms/browser.ts";
+import { runFormTest } from "../forms/submit.ts";
+import { JobQueue } from "../queue.ts";
+import { getSite } from "../sites/repository.ts";
+import { formUrlFor } from "../sites/site.ts";
+import { createTestRun, failTestRun, getTestRun, saveSubmitResult } from "./repository.ts";
+import type { Trigger } from "./run.ts";
+
+export interface TestRunner {
+  /** Start een test voor een site en geeft het id van de test terug. De test draait op de achtergrond. */
+  start(siteId: number, trigger: Trigger): number;
+  idle(): Promise<void>;
+}
+
+export interface TestRunnerOptions {
+  email: string;
+  browserProvider?: () => Promise<Browser>;
+  submitTimeoutMs?: number;
+}
+
+export function createTestRunner(db: Db, screenshotDir: string, options: TestRunnerOptions): TestRunner {
+  const { email, browserProvider = getBrowser, submitTimeoutMs } = options;
+  mkdirSync(screenshotDir, { recursive: true });
+
+  const queue = new JobQueue("Test", async (runId) => {
+    const run = getTestRun(db, runId);
+    const site = run ? getSite(db, run.site_id) : undefined;
+    if (!run || !site) return;
+
+    const before = `run-${run.id}-voor.jpg`;
+    const after = `run-${run.id}-na.jpg`;
+    const time = new Date().toLocaleTimeString("nl-NL");
+
+    try {
+      const browser = await browserProvider();
+      const result = await runFormTest(browser, {
+        url: run.form_url,
+        testCode: run.test_code,
+        email,
+        screenshotBefore: path.join(screenshotDir, before),
+        screenshotAfter: path.join(screenshotDir, after),
+        submitTimeoutMs,
+      });
+
+      // Site verwijderd tijdens de test: niets opslaan, screenshots opruimen.
+      if (!getTestRun(db, run.id)) {
+        for (const file of [before, after]) rmSync(path.join(screenshotDir, file), { force: true });
+        return;
+      }
+      saveSubmitResult(db, run.id, result, {
+        before: result.screenshotBefore ? before : null,
+        after: result.screenshotAfter ? after : null,
+      });
+      console.log(`[${time}] Test ${run.test_code} ${site.domain}: ${result.message}`);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message.split("\n")[0] : String(error);
+      failTestRun(db, run.id, `De test zelf is mislukt: ${reason}`);
+      console.error(`[${time}] Test ${run.test_code} ${site.domain} mislukt:`, error);
+    }
+  });
+
+  return {
+    start(siteId, trigger) {
+      const site = getSite(db, siteId);
+      if (!site) throw new Error(`Site ${siteId} bestaat niet.`);
+      const run = createTestRun(db, site.id, trigger, formUrlFor(site));
+      queue.request(run.id);
+      return run.id;
+    },
+    idle: () => queue.idle(),
+  };
+}

@@ -9,8 +9,12 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="wrap">
+    <div class="wrap topbar-inner">
       <a class="brand" href="/">Formulier-bewaker</a>
+      <nav class="mainnav" aria-label="Hoofdmenu">
+        <a href="/" <%~ it.nav !== "history" ? 'aria-current="page"' : "" %>>Sites</a>
+        <a href="/historie" <%~ it.nav === "history" ? 'aria-current="page"' : "" %>>Historie</a>
+      </nav>
     </div>
   </header>
   <main class="wrap">

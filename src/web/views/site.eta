@@ -1,5 +1,5 @@
 <% layout("./layout") %>
-<% const s = it.site; const d = s.details; %>
+<% const s = it.site; const d = s.details; const canTest = s.check_status === "gravity_forms" || s.check_status === "other_form"; %>
 <p class="back"><a href="/">← Terug naar overzicht</a></p>
 
 <div class="page-head">
@@ -7,9 +7,6 @@
   <div class="head-actions">
     <a class="button" href="/sites/<%= s.id %>/edit">Wijzigen</a>
     <a class="button danger-outline" href="/sites/<%= s.id %>/delete">Verwijderen</a>
-    <form method="post" action="/sites/<%= s.id %>/check">
-      <button type="submit" class="button primary" <%= s.check_status === "running" ? "disabled" : "" %>>Nu controleren</button>
-    </form>
   </div>
 </div>
 
@@ -29,7 +26,28 @@
 </section>
 
 <section class="panel">
-  <h2>Formuliercontrole</h2>
+  <div class="panel-head">
+    <h2>Testen</h2>
+    <form method="post" action="/sites/<%= s.id %>/test">
+      <button type="submit" class="button primary">Nu testen</button>
+    </form>
+  </div>
+  <p class="muted small">
+    "Nu testen" vult het formulier in met testgegevens en verstuurt het echt, met een herkenbare testcode.
+    <% if (!canTest && s.check_status && s.check_status !== "running") { %><br><strong>Let op:</strong> volgens de laatste controle kan de tool dit formulier niet invullen; de test zal dat melden.<% } %>
+  </p>
+  <h3>Historie (30 dagen)</h3>
+  <%~ include("./runs-table", { runs: it.runs, showSite: false }) %>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Formuliercontrole</h2>
+    <form method="post" action="/sites/<%= s.id %>/check">
+      <button type="submit" class="button" <%= s.check_status === "running" ? "disabled" : "" %>>Nu controleren</button>
+    </form>
+  </div>
+  <p class="muted small">Alleen kijken welk formulier er staat. Er wordt niets ingevuld of verstuurd.</p>
   <p class="check-line">
     <span class="badge <%= s.badge.tone %>"><%= s.badge.label %></span>
     <% if (s.lastCheck && s.check_status !== "running") { %><span class="muted small">Laatst gecontroleerd: <%= s.lastCheck %></span><% } %>
@@ -53,14 +71,14 @@
     <h3>Gevonden velden<% if (d.formTitle) { %> in "<%= d.formTitle %>"<% } %></h3>
     <div class="table-wrap">
       <table class="fields">
-        <thead><tr><th scope="col">Veld</th><th scope="col">Type</th><th scope="col">Verplicht</th><th scope="col">Kan de tool invullen?</th></tr></thead>
+        <thead><tr><th scope="col">Veld</th><th scope="col">Type</th><th scope="col">Verplicht</th><th scope="col">Herkend als</th></tr></thead>
         <tbody>
           <% d.fields.forEach(function (f) { %>
           <tr>
-            <td><%= f.label || f.id %></td>
+            <td><%= f.label || f.type %></td>
             <td><code><%= f.type %></code></td>
             <td><%= f.required ? "Ja" : "Nee" %></td>
-            <td><% if (f.type === "captcha") { %><span class="muted">Captcha</span><% } else if (f.fillable) { %>Ja<% } else { %><strong class="text-bad">Nee</strong><% } %></td>
+            <td><% if (f.fillable) { %><%= it.roleLabels[f.role] || f.role %><% } else if (f.required) { %><strong class="text-bad">Niet herkend</strong><% } else { %><span class="muted">Niet herkend (blijft leeg)</span><% } %></td>
           </tr>
           <% }) %>
         </tbody>

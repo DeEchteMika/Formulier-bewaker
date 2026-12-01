@@ -1,10 +1,10 @@
-// Formuliercontrole: pagina openen, formulier herkennen, screenshot maken.
+// Formuliercontrole: pagina openen, formulier herkennen, screenshot maken. Er wordt niets verstuurd.
 
-import type { Browser } from "playwright";
+import type { Browser, Page } from "playwright";
 import { newContext } from "./browser.ts";
-import { type Detection, detectForm } from "./detect.ts";
+import { type Detection, detectForm, type FormType } from "./detect.ts";
 
-export type CheckStatus = "gravity_forms" | "unknown_form" | "no_form" | "page_error";
+export type CheckStatus = FormType | "page_error";
 
 export interface CheckDetails extends Omit<Detection, "type" | "message"> {
   requestedUrl: string;
@@ -34,7 +34,7 @@ export function describeNavigationError(error: unknown): string {
   return `De pagina kon niet geladen worden (${text.split("\n")[0]}).`;
 }
 
-function httpReason(status: number): string {
+export function httpReason(status: number): string {
   if (status === 401) return "de pagina vraagt een wachtwoord";
   if (status === 403) return "toegang geweigerd";
   if (status === 404) return "pagina niet gevonden";
@@ -42,10 +42,53 @@ function httpReason(status: number): string {
   return "fout";
 }
 
+export type OpenResult =
+  | { ok: true; httpStatus: number | null; finalUrl: string }
+  | { ok: false; httpStatus: number | null; finalUrl: string | null; message: string };
+
+/** Opent een pagina en wacht tot hij geladen is. Geeft een leesbare melding als dat niet lukt. */
+export async function openPage(page: Page, url: string): Promise<OpenResult> {
+  let response;
+  try {
+    response = await page.goto(url, { waitUntil: "load", timeout: PAGE_TIMEOUT_MS });
+  } catch (error) {
+    return { ok: false, httpStatus: null, finalUrl: null, message: describeNavigationError(error) };
+  }
+  const httpStatus = response?.status() ?? null;
+  const finalUrl = page.url();
+  if (httpStatus !== null && httpStatus >= 400) {
+    return {
+      ok: false,
+      httpStatus,
+      finalUrl,
+      message: `De pagina gaf HTTP ${httpStatus} (${httpReason(httpStatus)}): ${url}`,
+    };
+  }
+  // Geef scripts (bijv. formulieren die later laden) nog even de tijd.
+  await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {});
+  return { ok: true, httpStatus, finalUrl };
+}
+
+/** Screenshot van de hele pagina. Mislukt hij, dan is dat geen reden om de controle te laten mislukken. */
+export async function screenshot(page: Page, file: string | undefined): Promise<boolean> {
+  if (!file) return false;
+  try {
+    await page.screenshot({ path: file, fullPage: true, type: "jpeg", quality: 60, timeout: 15_000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function redirectNote(requested: string, final: string): string {
+  return new URL(final).pathname !== new URL(requested).pathname ? ` (Doorverwezen naar ${final}.)` : "";
+}
+
 const emptyDetails = (url: string): CheckDetails => ({
   requestedUrl: url,
   finalUrl: null,
   httpStatus: null,
+  formIndex: null,
   formId: null,
   formTitle: null,
   fields: [],
@@ -58,55 +101,25 @@ const emptyDetails = (url: string): CheckDetails => ({
 export async function checkForm(browser: Browser, url: string, screenshotFile?: string): Promise<CheckResult> {
   const context = await newContext(browser);
   const page = await context.newPage();
-  let screenshotTaken = false;
-
-  const takeScreenshot = async () => {
-    if (!screenshotFile) return;
-    try {
-      await page.screenshot({ path: screenshotFile, fullPage: true, type: "jpeg", quality: 60, timeout: 15_000 });
-      screenshotTaken = true;
-    } catch {
-      // Geen screenshot is geen reden om de controle te laten mislukken.
-    }
-  };
-
   try {
-    let response;
-    try {
-      response = await page.goto(url, { waitUntil: "load", timeout: PAGE_TIMEOUT_MS });
-    } catch (error) {
-      return { status: "page_error", message: describeNavigationError(error), details: emptyDetails(url), screenshotTaken };
-    }
-
-    const httpStatus = response?.status() ?? null;
-    const finalUrl = page.url();
-
-    if (httpStatus !== null && httpStatus >= 400) {
-      await takeScreenshot();
+    const opened = await openPage(page, url);
+    if (!opened.ok) {
+      const screenshotTaken = opened.httpStatus !== null ? await screenshot(page, screenshotFile) : false;
       return {
         status: "page_error",
-        message: `De pagina gaf HTTP ${httpStatus} (${httpReason(httpStatus)}): ${url}`,
-        details: { ...emptyDetails(url), finalUrl, httpStatus },
+        message: opened.message,
+        details: { ...emptyDetails(url), finalUrl: opened.finalUrl, httpStatus: opened.httpStatus },
         screenshotTaken,
       };
     }
 
-    // Geef scripts (bijv. formulieren die later laden) nog even de tijd.
-    await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {});
-
     const detection = await detectForm(page, url);
-    await takeScreenshot();
-
-    let message = detection.message;
-    if (finalUrl !== url && new URL(finalUrl).pathname !== new URL(url).pathname) {
-      message += ` (Doorverwezen naar ${finalUrl}.)`;
-    }
-
-    const { type, message: _message, ...rest } = detection;
+    const screenshotTaken = await screenshot(page, screenshotFile);
+    const { type, message, ...rest } = detection;
     return {
       status: type,
-      message,
-      details: { ...rest, requestedUrl: url, finalUrl, httpStatus },
+      message: message + redirectNote(url, opened.finalUrl),
+      details: { ...rest, requestedUrl: url, finalUrl: opened.finalUrl, httpStatus: opened.httpStatus },
       screenshotTaken,
     };
   } finally {

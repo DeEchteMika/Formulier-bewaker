@@ -51,6 +51,10 @@ export function checkBadge(site: Pick<Site, "check_status" | "check_details">): 
       return (checkDetailsOf(site)?.warnings.length ?? 0) > 0
         ? { label: "Gravity Forms, met aandachtspunten", tone: "warn" }
         : { label: "Gravity Forms gevonden", tone: "ok" };
+    case "other_form":
+      return (checkDetailsOf(site)?.warnings.length ?? 0) > 0
+        ? { label: "Formulier herkend, met aandachtspunten", tone: "warn" }
+        : { label: "Formulier herkend", tone: "ok" };
     case "unknown_form":
       return { label: "Onbekend formulier", tone: "warn" };
     case "no_form":

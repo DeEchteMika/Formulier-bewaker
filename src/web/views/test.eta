@@ -1,0 +1,82 @@
+<% layout("./layout") %>
+<% const r = it.run; %>
+<p class="back"><a href="/sites/<%= r.site_id %>">← <%= r.domain %></a> · <a href="/historie">Historie</a></p>
+
+<div class="page-head">
+  <h1>Test <%= r.test_code %></h1>
+</div>
+
+<section class="panel">
+  <p class="check-line">
+    <span class="badge <%= r.badge.tone %>"><%= r.badge.label %></span>
+    <span class="muted small"><%= r.trigger %> · gestart <%= r.started %></span>
+  </p>
+
+  <% if (r.status === "running") { %>
+    <p class="muted">De tool vult het formulier in en verstuurt het. Deze pagina ververst vanzelf.</p>
+  <% } else { %>
+    <p class="check-message"><%= r.message %></p>
+  <% } %>
+
+  <dl class="facts">
+    <dt>Site</dt>
+    <dd><a href="/sites/<%= r.site_id %>"><%= r.domain %></a></dd>
+    <dt>Formulier</dt>
+    <dd><a href="<%= r.form_url %>" target="_blank" rel="noopener"><%= r.form_url %></a></dd>
+    <dt>Testcode</dt>
+    <dd><code><%= r.test_code %></code></dd>
+    <dt>Verstuurd</dt>
+    <dd><%= r.submittedLabel %></dd>
+    <% if (r.confirmation_text) { %>
+    <dt>Bevestiging</dt>
+    <dd>“<%= r.confirmation_text %>”</dd>
+    <% } %>
+    <% if (r.stepLabel) { %>
+    <dt>Mislukt bij</dt>
+    <dd><%= r.stepLabel %></dd>
+    <% } %>
+    <dt>Mail ontvangen</dt>
+    <dd class="<%= r.mail_received_at ? '' : 'muted' %>"><%= r.mailLabel %><% if (!r.mail_received_at && r.status === "submitted") { %> (de mailcontrole komt in een volgende stap)<% } %></dd>
+  </dl>
+</section>
+
+<% if (r.filled.length > 0) { %>
+<section class="panel">
+  <h2>Ingevuld</h2>
+  <div class="table-wrap">
+    <table class="fields">
+      <thead><tr><th scope="col">Veld</th><th scope="col">Herkend als</th><th scope="col">Ingevulde waarde</th></tr></thead>
+      <tbody>
+        <% r.filled.forEach(function (f) { %>
+        <tr><td><%= f.label %></td><td><%= f.role %></td><td><code><%= f.value %></code></td></tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+<% } %>
+
+<% if (r.screenshot_before || r.screenshot_after) { %>
+<section class="panel">
+  <h2>Screenshots</h2>
+  <div class="shots">
+    <% if (r.screenshot_before) { %>
+    <figure>
+      <a href="/screenshots/<%= r.screenshot_before %>" target="_blank" rel="noopener" class="screenshot">
+        <img src="/screenshots/<%= r.screenshot_before %>" alt="Ingevuld formulier vlak voor versturen" loading="lazy">
+      </a>
+      <figcaption>Ingevuld, vlak voor versturen</figcaption>
+    </figure>
+    <% } %>
+    <% if (r.screenshot_after) { %>
+    <figure>
+      <a href="/screenshots/<%= r.screenshot_after %>" target="_blank" rel="noopener" class="screenshot">
+        <img src="/screenshots/<%= r.screenshot_after %>" alt="Pagina na versturen" loading="lazy">
+      </a>
+      <figcaption><%= r.screenshot_before ? "Na versturen" : "Wat de tool zag" %></figcaption>
+    </figure>
+    <% } %>
+  </div>
+  <p class="muted small">Klik op een screenshot om hem op volledige grootte te openen.</p>
+</section>
+<% } %>

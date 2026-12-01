@@ -1,0 +1,6 @@
+<% layout("./layout") %>
+<div class="page-head">
+  <h1>Historie</h1>
+</div>
+<p class="muted">Alle tests van de afgelopen 30 dagen, nieuwste eerst. Klik op "Details" voor wat er is ingevuld en screenshots.</p>
+<%~ include("./runs-table", { runs: it.runs, showSite: true }) %>

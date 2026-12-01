@@ -6,6 +6,8 @@ import { ConfigError, loadConfig } from "./config.ts";
 import { openDatabase } from "./db/database.ts";
 import { closeBrowser } from "./forms/browser.ts";
 import { createSiteChecker } from "./forms/site-checker.ts";
+import { resetInterruptedRuns } from "./runs/repository.ts";
+import { createTestRunner } from "./runs/test-runner.ts";
 import { listUncheckedSiteIds, resetInterruptedChecks } from "./sites/repository.ts";
 import { buildServer } from "./web/server.ts";
 
@@ -20,9 +22,15 @@ async function main(): Promise<void> {
   const db = openDatabase(dbFile);
 
   resetInterruptedChecks(db);
+  resetInterruptedRuns(db);
   const checker = createSiteChecker(db, screenshotDir);
+  const runner = createTestRunner(db, screenshotDir, { email: config.TEST_EMAIL });
 
-  const app = await buildServer(db, { requestCheck: (id) => checker.request(id), screenshotDir });
+  const app = await buildServer(db, {
+    requestCheck: (id) => checker.request(id),
+    startTest: (id) => runner.start(id, "manual"),
+    screenshotDir,
+  });
   await app.listen({ host: HOST, port: config.PORT });
 
   console.log("Formulier-bewaker gestart.");

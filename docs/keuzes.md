@@ -72,7 +72,7 @@ Deze voordelen wegen minder zwaar: `async/await` is standaard in modern JavaScri
 
 ### 2. Formulier invullen en versturen: Playwright
 
-- **Moet kunnen:** pagina openen (ook als het formulier via JavaScript laadt), Gravity Forms herkennen, velden invullen, versturen en de bevestiging of foutmelding op de pagina lezen. Bij een onbekend formulier een duidelijke melding geven.
+- **Moet kunnen:** pagina openen (ook als het formulier via JavaScript laadt), Gravity Forms herkennen, velden invullen, versturen en de bevestiging of foutmelding op de pagina lezen. Bij een onbekend formulier een duidelijke melding geven. Andere formulieren worden alleen ingevuld als elk verplicht veld zeker herkend wordt (zie `docs/beslissingen.md`).
 - **Keuze:** Playwright met een onzichtbare (headless) Chromium-browser.
 - **Waarom:**
   - Gravity Forms verstuurt formulieren vaak via AJAX en gebruikt JavaScript voor validatie en voorwaardelijke velden. Een echte browser doet precies wat een bezoeker doet; als het voor de tool werkt, werkt het voor de bezoeker.

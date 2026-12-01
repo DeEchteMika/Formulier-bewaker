@@ -1,0 +1,17 @@
+<% layout("./layout") %>
+<p class="back"><a href="/sites/<%= it.site.id %>">← Terug</a></p>
+<h1><%= it.site.domain %> opnieuw testen?</h1>
+
+<section class="panel danger-zone">
+  <p><strong>Dit formulier is vandaag al getest om <%= it.previous.time %>.</strong></p>
+  <p>Volgens de afspraak wordt een formulier maximaal één keer per dag getest, om de site en de ontvanger niet te belasten. Wil je toch nog een keer testen?</p>
+  <p class="muted"><a href="/tests/<%= it.previous.id %>">Bekijk de test van <%= it.previous.time %></a></p>
+
+  <div class="form-actions">
+    <form method="post" action="/sites/<%= it.site.id %>/test">
+      <input type="hidden" name="confirm" value="1">
+      <button type="submit" class="button primary">Ja, toch testen</button>
+    </form>
+    <a href="/sites/<%= it.site.id %>" class="button">Annuleren</a>
+  </div>
+</section>

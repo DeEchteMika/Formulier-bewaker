@@ -125,6 +125,48 @@ describe("webinterface", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  it("'Nu testen' maakt een test aan en vraagt bij een tweede test vandaag om bevestiging", async () => {
+    await post("/sites", minimal);
+    const [site] = listSites(db);
+
+    const first = await post(`/sites/${site!.id}/test`, {});
+    expect(first.statusCode).toBe(303);
+    expect(first.headers.location).toMatch(/^\/tests\/\d+$/);
+    // De standaard startTest voert niets uit, dus de test blijft "bezig": markeer hem als klaar.
+    db.prepare("UPDATE test_runs SET status = 'submitted', submit_outcome = 'confirmed'").run();
+
+    const second = await post(`/sites/${site!.id}/test`, {});
+    expect(second.statusCode).toBe(200);
+    expect(second.body).toContain("vandaag al getest");
+
+    const confirmed = await post(`/sites/${site!.id}/test`, { confirm: "1" });
+    expect(confirmed.statusCode).toBe(303);
+    expect((db.prepare("SELECT COUNT(*) AS n FROM test_runs").get() as { n: number }).n).toBe(2);
+  });
+
+  it("toont tests op de sitepagina, de detailpagina en de historie", async () => {
+    await post("/sites", minimal);
+    const [site] = listSites(db);
+    const response = await post(`/sites/${site!.id}/test`, {});
+    db.prepare(
+      `UPDATE test_runs SET status = 'submitted', submit_outcome = 'confirmed', message = 'Verstuurd. Bevestiging: “Bedankt”',
+       filled_fields = '[{"label":"Naam","role":"Naam","value":"PDK Formtest"}]'`,
+    ).run();
+
+    const sitePage = await app.inject(`/sites/${site!.id}`);
+    expect(sitePage.body).toContain("Nu testen");
+    expect(sitePage.body).toContain("Ja, bevestigd");
+    expect(sitePage.body).toContain("Nog niet gecontroleerd");
+
+    const detail = await app.inject(response.headers.location as string);
+    expect(detail.body).toMatch(/PDK-FORMTEST-\d{4}-\d{2}-\d{2}-R\d+/);
+    expect(detail.body).toContain("PDK Formtest");
+
+    const history = await app.inject("/historie");
+    expect(history.body).toContain("voorbeeld.nl");
+    expect(history.body).toContain("Verstuurd");
+  });
+
   it("escapet HTML in invoer", async () => {
     const response = await post("/sites", { ...minimal, domain: "<script>alert(1)</script>" });
     expect(response.body).not.toContain("<script>alert(1)</script>");

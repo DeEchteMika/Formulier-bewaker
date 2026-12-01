@@ -1,0 +1,38 @@
+<%
+  /* Tabel met tests. Gebruik: include("./runs-table", { runs, showSite }) */
+%>
+<% if (it.runs.length === 0) { %>
+  <p class="muted">Nog geen tests in de afgelopen 30 dagen.</p>
+<% } else { %>
+<div class="table-wrap">
+  <table class="runs">
+    <thead>
+      <tr>
+        <th scope="col">Datum</th>
+        <% if (it.showSite) { %><th scope="col">Site</th><% } %>
+        <th scope="col">Soort</th>
+        <th scope="col">Verstuurd</th>
+        <th scope="col">Mail ontvangen</th>
+        <th scope="col">Uitkomst</th>
+        <th scope="col"><span class="visually-hidden">Details</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% it.runs.forEach(function (run) { %>
+      <tr>
+        <td class="nowrap"><%= run.started %></td>
+        <% if (it.showSite) { %><td><a href="/sites/<%= run.site_id %>"><%= run.domain %></a></td><% } %>
+        <td><%= run.trigger %></td>
+        <td><%= run.submittedLabel %></td>
+        <td class="<%= run.mail_received_at ? '' : 'muted' %>"><%= run.mailLabel %></td>
+        <td>
+          <span class="badge <%= run.badge.tone %>"><%= run.badge.label %></span>
+          <% if (run.message && run.status !== "running") { %><div class="small muted run-message"><%= run.message %></div><% } %>
+        </td>
+        <td class="actions"><a href="/tests/<%= run.id %>">Details</a></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } %>

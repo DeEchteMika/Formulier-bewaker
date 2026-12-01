@@ -79,4 +79,41 @@ export const migrations: string[] = [
   DROP TABLE sites;
   ALTER TABLE sites_new RENAME TO sites;
   `,
+
+  // 4: testinzendingen (stap 6). Tabel test_runs opnieuw opgebouwd met de velden voor invullen en versturen.
+  `
+  CREATE TABLE test_runs_new (
+    id                 INTEGER PRIMARY KEY,
+    site_id            INTEGER NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+    triggered_by       TEXT    NOT NULL DEFAULT 'manual' CHECK (triggered_by IN ('manual', 'scheduled')),
+    test_code          TEXT    NOT NULL,                  -- bijv. PDK-FORMTEST-2026-12-01-R17
+    form_url           TEXT    NOT NULL,
+    started_at         TEXT    NOT NULL,
+    submitted_at       TEXT,
+    finished_at        TEXT,
+    status             TEXT    NOT NULL DEFAULT 'running'
+                       CHECK (status IN ('running', 'submitted', 'waiting_for_mail', 'passed', 'failed')),
+    submit_outcome     TEXT,                              -- confirmed, unconfirmed, rejected, not_submitted, page_error
+    form_type          TEXT,                              -- gravity_forms, other_form, unknown_form, no_form
+    failed_step        TEXT,                              -- page, find_form, fill, submit, mail
+    message            TEXT,                              -- leesbare uitkomst / oorzaak
+    confirmation_text  TEXT,
+    filled_fields      TEXT,                              -- JSON: [{label, role, value}]
+    screenshot_before  TEXT,
+    screenshot_after   TEXT,
+    mail_received_at   TEXT,
+    alert_sent_at      TEXT
+  );
+
+  INSERT INTO test_runs_new (id, site_id, test_code, form_url, started_at, finished_at, status, form_type,
+                             failed_step, message, screenshot_after, mail_received_at, alert_sent_at)
+    SELECT id, site_id, test_code, form_url, started_at, finished_at,
+           CASE status WHEN 'running' THEN 'failed' ELSE status END,
+           form_type, failed_step, error_message, screenshot_path, mail_received_at, alert_sent_at
+    FROM test_runs;
+
+  DROP TABLE test_runs;
+  ALTER TABLE test_runs_new RENAME TO test_runs;
+  CREATE INDEX idx_test_runs_site_started ON test_runs (site_id, started_at);
+  `,
 ];

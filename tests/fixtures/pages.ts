@@ -90,6 +90,61 @@ export const contactForm7Page = page(`
     </form>
   </div>`);
 
+/** Zelfde opbouw als het eigen formulier op stagiair.pdk-test.nl (met honeypot "Website"). */
+export const stagiairFormPage = (action = "/verstuur/") =>
+  page(
+    `
+  <h1>Contact</h1>
+  <p>Vul het formulier in, dan nemen wij zo snel mogelijk contact met u op.</p>
+  <form class="contactformulier" id="contactformulier" method="post" action="${action}">
+    <input type="hidden" name="action" value="stagiair_contact">
+    <input type="hidden" name="stagiair_contact_nonce" value="20d19cb424">
+    <div class="veld"><label for="contact-naam">Naam</label><input type="text" id="contact-naam" name="naam" autocomplete="name" required></div>
+    <div class="veld"><label for="contact-email">E-mailadres</label><input type="email" id="contact-email" name="email" autocomplete="email" required></div>
+    <div class="veld"><label for="contact-telefoon">Telefoonnummer <span class="optioneel">(optioneel)</span></label><input type="tel" id="contact-telefoon" name="telefoon" autocomplete="tel"></div>
+    <div class="veld"><label for="contact-bericht">Bericht</label><textarea id="contact-bericht" name="bericht" required></textarea></div>
+    <div class="veld veld-honing" aria-hidden="true"><label for="contact-website">Website</label><input type="text" id="contact-website" name="website" tabindex="-1" autocomplete="off"></div>
+    <button type="submit" class="knop">Verstuur bericht</button>
+  </form>`,
+    `<style>.veld-honing{position:absolute;left:-9999px}</style>`,
+  );
+
+export const unknownRequiredFieldPage = page(`
+  <form method="post" action="/x/">
+    <label for="n">Naam</label><input id="n" name="naam" required>
+    <label for="p">Postcode</label><input id="p" name="postcode" required>
+    <label for="b">Bericht</label><textarea id="b" name="bericht"></textarea>
+    <button>Versturen</button>
+  </form>`);
+
+export const gravityFormConsentPage = (action = "/gf/") =>
+  page(`
+  <div class="gform_wrapper"><form id="gform_7" method="post" action="${action}">
+    <div class="gform_fields">
+      <fieldset id="field_7_1" class="gfield gfield--type-name gfield_contains_required">
+        <legend class="gfield_label">Naam<span class="gfield_required">*</span></legend>
+        <span><input type="text" name="input_1.3" id="input_7_1_3" autocomplete="given-name" aria-required="true"><label for="input_7_1_3">Voornaam</label></span>
+        <span><input type="text" name="input_1.6" id="input_7_1_6" autocomplete="family-name" aria-required="true"><label for="input_7_1_6">Achternaam</label></span>
+      </fieldset>
+      <div id="field_7_2" class="gfield gfield--type-select gfield_contains_required">
+        <label class="gfield_label" for="input_7_2">Onderwerp</label>
+        <select name="input_2" id="input_7_2" aria-required="true"><option value="">Maak een keuze</option><option value="Offerte">Offerte</option><option value="Vraag">Vraag</option></select>
+      </div>
+      <div id="field_7_3" class="gfield gfield--type-textarea gfield_contains_required">
+        <label class="gfield_label" for="input_7_3">Bericht</label><textarea name="input_3" id="input_7_3" aria-required="true"></textarea>
+      </div>
+      <fieldset id="field_7_4" class="gfield gfield--type-consent gfield_contains_required">
+        <legend class="gfield_label">Privacy</legend>
+        <input name="input_4.1" id="input_7_4_1" type="checkbox" value="1" aria-required="true"><label for="input_7_4_1">Ik ga akkoord met de privacyverklaring</label>
+      </fieldset>
+    </div>
+    <input type="submit" id="gform_submit_button_7" class="gform_button" value="Verzenden">
+  </form></div>`);
+
+export const gfConfirmationPage = page(
+  `<div id="gform_confirmation_wrapper_7" class="gform_confirmation_wrapper"><div id="gform_confirmation_message_7" class="gform_confirmation_message">Bedankt voor uw aanvraag! We nemen binnen 2 werkdagen contact op.</div></div>`,
+);
+
 export const plainFormPage = page(`
   <form method="post" action="/verstuur.php">
     <input type="text" name="naam" placeholder="Naam">

@@ -8,7 +8,7 @@ import { getSite, markCheckRunning, saveCheckResult } from "../sites/repository.
 import { formUrlFor } from "../sites/site.ts";
 import { getBrowser } from "./browser.ts";
 import { checkForm } from "./check.ts";
-import { CheckQueue } from "./check-queue.ts";
+import { JobQueue } from "../queue.ts";
 
 export interface SiteChecker {
   /** Vraagt een formuliercontrole aan; die draait op de achtergrond. */
@@ -27,7 +27,7 @@ export function createSiteChecker(
 ): SiteChecker {
   mkdirSync(screenshotDir, { recursive: true });
 
-  const queue = new CheckQueue(async (siteId) => {
+  const queue = new JobQueue("Formuliercontrole voor site", async (siteId) => {
     const site = getSite(db, siteId);
     if (!site) return;
 

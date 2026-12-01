@@ -67,19 +67,47 @@ describe("formulier herkennen", () => {
     expect(result.spamProtection).toContain("reCAPTCHA v3 (onzichtbaar)");
   });
 
-  it("meldt een onbekend formulier (Contact Form 7) zonder te gokken", async () => {
+  it("herkent een Contact Form 7-formulier waarvan alle velden bekend zijn", async () => {
     const result = await detect(pages.contactForm7Page);
-    expect(result.type).toBe("unknown_form");
+    expect(result.type).toBe("other_form");
     expect(result.plugin).toBe("Contact Form 7");
-    expect(result.message).toMatch(/lijkt op Contact Form 7/);
-    expect(result.message).toMatch(/niets ingevuld/);
-    expect(result.fields).toEqual([]);
+    expect(result.fields.map((f) => f.role)).toEqual(["name", "email", "message"]);
+    expect(result.message).toMatch(/Formulier herkend \(Contact Form 7, 3 velden/);
   });
 
-  it("meldt een eigen (onbekend) formulier", async () => {
-    const result = await detect(pages.plainFormPage);
-    expect(result.type).toBe("unknown_form");
+  it("herkent een eigen formulier zoals op de stagiair-site, zonder de honeypot", async () => {
+    const result = await detect(pages.stagiairFormPage());
+    expect(result.type).toBe("other_form");
     expect(result.plugin).toBeNull();
+    expect(result.fields.map((f) => [f.label, f.role, f.required])).toEqual([
+      ["Naam", "name", true],
+      ["E-mailadres", "email", true],
+      ["Telefoonnummer", "phone", false],
+      ["Bericht", "message", true],
+    ]);
+    expect(result.spamProtection.join()).toMatch(/Honeypot/);
+    expect(result.message).toBe(
+      "Formulier herkend (eigen formulier, 4 velden: Naam, E-mailadres, Telefoonnummer, Bericht). Alle verplichte velden kan de tool invullen.",
+    );
+  });
+
+  it("gokt niet bij een verplicht veld dat de tool niet herkent", async () => {
+    const result = await detect(pages.unknownRequiredFieldPage);
+    expect(result.type).toBe("unknown_form");
+    expect(result.message).toMatch(/herkent niet alle verplichte velden: "Postcode"/);
+    expect(result.message).toMatch(/Er wordt niets ingevuld/);
+  });
+
+  it("herkent toestemming en keuzelijsten in Gravity Forms", async () => {
+    const result = await detect(pages.gravityFormConsentPage());
+    expect(result.fields.map((f) => [f.label, f.role])).toEqual([
+      ["Naam Voornaam", "first_name"],
+      ["Naam Achternaam", "last_name"],
+      ["Onderwerp", "choice"],
+      ["Bericht", "message"],
+      ["Privacy", "consent"],
+    ]);
+    expect(result.warnings).toEqual([]);
   });
 
   it("telt zoek- en nieuwsbriefvelden niet als contactformulier", async () => {

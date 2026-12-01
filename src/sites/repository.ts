@@ -124,9 +124,11 @@ export function screenshotsOfSite(db: Db, id: number): string[] {
     .prepare(
       `SELECT check_screenshot AS file FROM sites WHERE id = ? AND check_screenshot IS NOT NULL
        UNION
-       SELECT screenshot_path FROM test_runs WHERE site_id = ? AND screenshot_path IS NOT NULL`,
+       SELECT screenshot_before FROM test_runs WHERE site_id = ? AND screenshot_before IS NOT NULL
+       UNION
+       SELECT screenshot_after FROM test_runs WHERE site_id = ? AND screenshot_after IS NOT NULL`,
     )
-    .all(id, id) as { file: string }[];
+    .all(id, id, id) as { file: string }[];
   return rows.map((row) => row.file);
 }
 

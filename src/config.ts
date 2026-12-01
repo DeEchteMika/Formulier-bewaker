@@ -21,8 +21,9 @@ const configSchema = z.object({
   MAILBOX_USER: optional(z.string()),
   MAILBOX_PASSWORD: optional(z.string()),
 
-  // E-mailadres dat in het formulier wordt ingevuld (meestal het adres van de testmailbox)
-  TEST_EMAIL: optional(z.email()),
+  // E-mailadres dat in het formulier wordt ingevuld. example.com is gereserveerd voor tests:
+  // geldig van vorm, maar er komt nooit mail aan bij een echt persoon.
+  TEST_EMAIL: z.preprocess(emptyToUndefined, z.email().default("pdk-formtest@example.com")),
 
   // Meldingen via Slack
   SLACK_WEBHOOK_URL: optional(z.url()),
