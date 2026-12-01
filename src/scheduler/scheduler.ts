@@ -6,7 +6,7 @@
 import type { Db } from "../db/database.ts";
 import { runningTestRun, testRunToday } from "../runs/repository.ts";
 import type { Trigger } from "../runs/run.ts";
-import { listScheduledSites, setNextRunAt } from "../sites/repository.ts";
+import { listScheduledSites, listSitesWithOneOff, setNextRunAt, setOneOffAt } from "../sites/repository.ts";
 import { dayKey, isTestDay, nextRunAt } from "./schedule.ts";
 
 export interface Scheduler {
@@ -33,6 +33,17 @@ export function createScheduler(db: Db, options: SchedulerOptions): Scheduler {
   function tick(now = new Date()): void {
     const stamp = `[${now.toLocaleTimeString("nl-NL")}]`;
 
+    // Losse, ingeplande tests ("Test inplannen"). Expliciet gekozen, dus ook bij "alleen handmatig" en
+    // ook als hij gemist is (dan bij de volgende start ingehaald).
+    for (const site of listSitesWithOneOff(db)) {
+      const planned = new Date(site.one_off_at!);
+      if (planned > now || runningTestRun(db, site.id)) continue;
+      startTest(site.id, "manual", planned.toISOString());
+      setOneOffAt(db, site.id, null);
+      const late = now.getTime() - planned.getTime() > 15 * 60_000;
+      log(`${stamp} Planner ${site.domain}: ingeplande test van ${timeLabel(planned)} ${late ? "wordt ingehaald" : "gestart"}.`);
+    }
+
     for (const site of listScheduledSites(db)) {
       if (runningTestRun(db, site.id)) continue;
       const testedToday = testRunToday(db, site.id, now) !== undefined;
@@ -47,8 +58,10 @@ export function createScheduler(db: Db, options: SchedulerOptions): Scheduler {
       const planned = new Date(site.next_run_at);
       if (planned > now) continue; // nog niet aan de beurt
 
-      // Aan de beurt (of gemist). Max. 1 test per dag: is er vandaag al getest, dan door naar het volgende moment.
-      if (testedToday) {
+      // Aan de beurt (of gemist). Max. 1 test per dag: is er vandaag al getest, of staat er vandaag een losse
+      // test ingepland, dan door naar het volgende moment.
+      const oneOffToday = site.one_off_at !== null && dayKey(new Date(site.one_off_at)) === dayKey(now);
+      if (testedToday || oneOffToday) {
         setNextRunAt(db, site.id, nextRunAt(site, now, { testedToday: true, random }));
         continue;
       }

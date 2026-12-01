@@ -3,7 +3,7 @@ import { type Db, openDatabase } from "../src/db/database.ts";
 import { createTestRun, listTestRuns } from "../src/runs/repository.ts";
 import { triggerLabel } from "../src/runs/run.ts";
 import { createScheduler, type Scheduler } from "../src/scheduler/scheduler.ts";
-import { createSite, getSite, setNextRunAt } from "../src/sites/repository.ts";
+import { createSite, getSite, setNextRunAt, setOneOffAt } from "../src/sites/repository.ts";
 
 // Lokale tijden. 30 nov 2026 = maandag, 27 nov = vrijdag, 28 nov = zaterdag.
 const at = (day: number, month: number, h: number, m = 0) => new Date(2026, month - 1, day, h, m);
@@ -98,6 +98,37 @@ describe("planner", () => {
     tick(at(30, 11, 10, 1));
     expect(started).toHaveLength(0);
     expect(fmt(getSite(db, siteId)!.next_run_at)).toBe("2026-12-01 10:00");
+  });
+
+  it("voert een losse, ingeplande test uit, ook bij 'alleen handmatig'", () => {
+    db.prepare("UPDATE sites SET frequency = 'manual'").run();
+    setOneOffAt(db, siteId, at(30, 11, 14, 30));
+    tick(at(30, 11, 14, 29));
+    expect(started).toHaveLength(0);
+
+    tick(at(30, 11, 14, 30));
+    expect(started).toHaveLength(1);
+    expect(getSite(db, siteId)!.one_off_at).toBeNull();
+    const run = listTestRuns(db, { siteId, days: 3650 })[0]!;
+    expect(run.triggered_by).toBe("manual");
+    expect(triggerLabel(run)).toBe("Ingepland");
+  });
+
+  it("haalt een gemiste losse test in en toont dat", () => {
+    setOneOffAt(db, siteId, at(28, 11, 11)); // zaterdag ingepland, computer stond uit
+    tick(at(30, 11, 8));
+    expect(started).toHaveLength(1);
+    expect(triggerLabel(listTestRuns(db, { siteId, days: 3650 })[0]!)).toBe("Ingepland (ingehaald)");
+  });
+
+  it("slaat de vaste test over op een dag met een ingeplande losse test (max. 1 per dag)", () => {
+    tick(at(30, 11, 9)); // vaste test om 10:00
+    setOneOffAt(db, siteId, at(30, 11, 15));
+    tick(at(30, 11, 10, 0));
+    expect(started).toHaveLength(0);
+    expect(fmt(getSite(db, siteId)!.next_run_at)).toBe("2026-12-01 10:00");
+    tick(at(30, 11, 15, 0));
+    expect(started).toHaveLength(1);
   });
 
   it("plant niets voor uitgeschakelde of handmatige sites", () => {

@@ -7,18 +7,49 @@
     <h1><%= s.domain %></h1>
     <p class="meta">
       <a href="<%= s.formUrl %>" target="_blank" rel="noopener"><%= s.formLabel %></a>
-      <span aria-hidden="true">·</span> <%= s.scheduleLabel %><% if (s.nextRun) { %> (volgende: <%= s.nextRun.charAt(0).toLowerCase() + s.nextRun.slice(1) %>)<% } %>
       <span aria-hidden="true">·</span> <a href="/sites/<%= s.id %>/edit">Wijzigen</a>
     </p>
   </div>
-  <form method="post" action="/sites/<%= s.id %>/test">
-    <button type="submit" class="button primary">Nu testen</button>
-  </form>
+  <div class="head-actions">
+    <a class="button" href="/sites/<%= s.id %>/planning">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg>
+      Planning
+    </a>
+    <a class="button" href="/sites/<%= s.id %>/inplannen">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+      Test inplannen
+    </a>
+    <form method="post" action="/sites/<%= s.id %>/test">
+      <button type="submit" class="button primary">Nu testen</button>
+    </form>
+  </div>
 </div>
 
 <% if (it.notice) { %>
 <p class="notice" role="status"><%= it.notice %></p>
 <% } %>
+
+<div class="schedule-strip">
+  <div>
+    <span class="strip-label">Vaste planning</span>
+    <span><%= s.enabled ? s.scheduleLabel : "Uit (site uitgeschakeld)" %></span>
+  </div>
+  <div>
+    <span class="strip-label">Volgende geplande test</span>
+    <span><%= s.nextRun || "—" %></span>
+  </div>
+  <div>
+    <span class="strip-label">Ingeplande losse test</span>
+    <% if (s.oneOff) { %>
+      <span class="strip-value-actions">
+        <%= s.oneOff %>
+        <form method="post" action="/sites/<%= s.id %>/inplannen/annuleren"><button type="submit" class="link">Annuleren</button></form>
+      </span>
+    <% } else { %>
+      <span class="muted">—</span>
+    <% } %>
+  </div>
+</div>
 
 <% if (!s.enabled) { %>
 <div class="banner">

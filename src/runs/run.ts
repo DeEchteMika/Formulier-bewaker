@@ -29,13 +29,15 @@ export interface TestRun {
   scheduled_for: string | null; // gepland moment (alleen bij geplande tests)
 }
 
-/** "Handmatig", "Gepland" of "Gepland (ingehaald)" als de test meer dan 15 minuten later liep dan gepland. */
+/**
+ * "Handmatig" (Nu testen), "Ingepland" (losse test via Test inplannen) of "Gepland" (vaste planning),
+ * met "(ingehaald)" als de test meer dan 15 minuten later liep dan gepland (computer stond uit).
+ */
 export function triggerLabel(run: Pick<TestRun, "triggered_by" | "scheduled_for" | "started_at">): string {
-  if (run.triggered_by === "scheduled" && run.scheduled_for) {
-    const late = new Date(run.started_at).getTime() - new Date(run.scheduled_for).getTime() > 15 * 60_000;
-    if (late) return "Gepland (ingehaald)";
-  }
-  return TRIGGER_LABELS[run.triggered_by];
+  if (!run.scheduled_for) return TRIGGER_LABELS[run.triggered_by];
+  const base = run.triggered_by === "manual" ? "Ingepland" : "Gepland";
+  const late = new Date(run.started_at).getTime() - new Date(run.scheduled_for).getTime() > 15 * 60_000;
+  return late ? `${base} (ingehaald)` : base;
 }
 
 /** Herkenbare code die in het formulier wordt gezet, bijv. "PDK-FORMTEST-2026-12-01-R17". */

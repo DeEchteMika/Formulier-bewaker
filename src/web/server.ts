@@ -16,6 +16,7 @@ import {
   getSite,
   listSites,
   screenshotsOfSite,
+  setOneOffAt,
   setSiteEnabled,
   updateSite,
 } from "../sites/repository.ts";
@@ -72,7 +73,22 @@ const NOTICES: Record<string, (domain: string) => string> = {
   enabled: (d) => `${d} is ingeschakeld.`,
   disabled: (d) => `${d} is uitgeschakeld. De historie blijft bewaard.`,
   check: (d) => `De tool kijkt opnieuw welk formulier er op ${d} staat.`,
+  planning: (d) => `De planning van ${d} is opgeslagen.`,
+  oneoff: (d) => `Er is een losse test voor ${d} ingepland.`,
+  oneoff_cancelled: (d) => `De ingeplande test voor ${d} is geannuleerd.`,
 };
+
+/** Velden van de planningspagina; de rest van de site blijft ongewijzigd. */
+const PLANNING_FIELDS = ["frequency", "schedule_type", "fixed_time", "window_start", "window_end"] as const;
+
+/** Leest datum + tijd ("2026-12-02", "10:00") als lokale tijd. Geeft null bij ongeldige invoer. */
+function parseLocalDateTime(date: string, time: string): Date | null {
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  const t = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
+  if (!d || !t) return null;
+  const result = new Date(Number(d[1]), Number(d[2]) - 1, Number(d[3]), Number(t[1]), Number(t[2]));
+  return result.getDate() === Number(d[3]) ? result : null; // vangt bijv. 31 februari af
+}
 
 export interface ServerOptions {
   /** Start een formuliercontrole op de achtergrond. */
@@ -117,6 +133,7 @@ function siteView(site: Site) {
     scheduleLabel: scheduleLabel(site),
     planning: site.enabled ? scheduleLabel(site) : "Uitgeschakeld",
     nextRun: site.enabled && site.frequency !== "manual" && site.next_run_at ? formatWhen(site.next_run_at) : null,
+    oneOff: site.one_off_at ? formatWhen(site.one_off_at) : null,
     badge,
     formProblem: site.check_status && PROBLEM_STATUSES.has(site.check_status) ? badge : null,
     details: checkDetailsOf(site),
@@ -346,6 +363,84 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
     if (!site) return notFound(reply);
     requestCheck(site.id);
     return reply.redirect(`/sites/${site.id}?melding=check`, 303);
+  });
+
+  // Planning: alleen "hoe vaak" en "wanneer"
+  app.get<IdParams>("/sites/:id/planning", (request, reply) => {
+    const site = findSite(request.params.id);
+    if (!site) return notFound(reply);
+    return render(reply, "./planning", { title: `Planning ${site.domain}`, site, values: valuesFromSite(site), errors: {} });
+  });
+
+  app.post<IdParams>("/sites/:id/planning", (request, reply) => {
+    const site = findSite(request.params.id);
+    if (!site) return notFound(reply);
+    const posted = formValuesFrom(request.body);
+    const values = { ...valuesFromSite(site) };
+    for (const field of PLANNING_FIELDS) values[field] = posted[field];
+    const parsed = parseSiteForm(values);
+    if (!parsed.ok) {
+      return render(reply, "./planning", { title: `Planning ${site.domain}`, site, values, errors: parsed.errors }, 400);
+    }
+    updateSite(db, site.id, parsed.value);
+    onSitesChanged();
+    return reply.redirect(`/sites/${site.id}?melding=planning`, 303);
+  });
+
+  // Eén losse test inplannen op een gekozen dag en tijd
+  app.get<IdParams>("/sites/:id/inplannen", (request, reply) => {
+    const site = findSite(request.params.id);
+    if (!site) return notFound(reply);
+    const proposal = site.one_off_at ? new Date(site.one_off_at) : new Date();
+    if (!site.one_off_at) {
+      proposal.setDate(proposal.getDate() + 1);
+      proposal.setHours(10, 0, 0, 0);
+    }
+    return render(reply, "./schedule-once", {
+      title: `Test inplannen ${site.domain}`,
+      site,
+      date: proposal.toLocaleDateString("sv-SE"),
+      time: proposal.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }),
+      error: null,
+      warning: null,
+    });
+  });
+
+  app.post<IdParams>("/sites/:id/inplannen", (request, reply) => {
+    const site = findSite(request.params.id);
+    if (!site) return notFound(reply);
+    const body = (request.body ?? {}) as Record<string, string | undefined>;
+    const date = (body.date ?? "").trim();
+    const time = (body.time ?? "").trim();
+    const page = (error: string | null, warning: string | null, status = 400) =>
+      render(reply, "./schedule-once", { title: `Test inplannen ${site.domain}`, site, date, time, error, warning }, status);
+
+    const at = parseLocalDateTime(date, time);
+    const now = new Date();
+    if (!at) return page("Vul een geldige datum en tijd in.", null);
+    if (at.getTime() <= now.getTime() + 60_000) return page("Kies een moment in de toekomst.", null);
+    const limit = new Date(now);
+    limit.setDate(limit.getDate() + 90);
+    if (at > limit) return page("Kies een moment binnen 90 dagen.", null);
+
+    // Max. 1 test per dag: op een dag waarop al getest is, eerst om bevestiging vragen.
+    const sameDay = testRunToday(db, site.id, at);
+    if (sameDay && body.confirm !== "1") {
+      const when = new Date(sameDay.started_at).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+      return page(null, `Op die dag is dit formulier al getest (om ${when}). Toch nog een test inplannen?`, 200);
+    }
+
+    setOneOffAt(db, site.id, at);
+    onSitesChanged();
+    return reply.redirect(`/sites/${site.id}?melding=oneoff`, 303);
+  });
+
+  app.post<IdParams>("/sites/:id/inplannen/annuleren", (request, reply) => {
+    const site = findSite(request.params.id);
+    if (!site) return notFound(reply);
+    setOneOffAt(db, site.id, null);
+    onSitesChanged();
+    return reply.redirect(`/sites/${site.id}?melding=oneoff_cancelled`, 303);
   });
 
   // Site wijzigen

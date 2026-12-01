@@ -1,0 +1,50 @@
+<%
+  /* Velden "Frequentie" en "Testmoment". Gebruik: include("./planning-fields", { values, errors }) */
+  const v = it.values;
+  const e = it.errors;
+  const invalid = (name) => e[name] ? ` aria-invalid="true" aria-describedby="${name}-error"` : "";
+%>
+  <fieldset class="field">
+    <legend>Hoe vaak?</legend>
+    <label class="choice">
+      <input type="radio" name="frequency" value="weekdays" <%= v.frequency === "weekdays" ? "checked" : "" %>>
+      Alleen werkdagen (ma–vr)
+    </label>
+    <label class="choice">
+      <input type="radio" name="frequency" value="daily" <%= v.frequency === "daily" ? "checked" : "" %>>
+      Dagelijks
+    </label>
+    <label class="choice">
+      <input type="radio" name="frequency" value="manual" <%= v.frequency === "manual" ? "checked" : "" %>>
+      Alleen handmatig (geen vaste planning)
+    </label>
+    <% if (e.frequency) { %><p class="field-error"><%= e.frequency %></p><% } %>
+    <p class="hint">Een formulier wordt nooit vaker dan één keer per dag getest.</p>
+  </fieldset>
+
+  <fieldset class="field schedule">
+    <legend>Wanneer?</legend>
+    <label class="choice">
+      <input type="radio" name="schedule_type" value="window" id="schedule-window" <%= v.schedule_type === "window" ? "checked" : "" %>>
+      Willekeurig moment binnen een tijdvak
+    </label>
+    <div class="sub window-fields">
+      <label for="window_start">Van</label>
+      <input id="window_start" name="window_start" type="time" value="<%= v.window_start %>" <%~ invalid("window_start") %>>
+      <label for="window_end">tot</label>
+      <input id="window_end" name="window_end" type="time" value="<%= v.window_end %>" <%~ invalid("window_end") %>>
+      <% if (e.window_start) { %><p class="field-error" id="window_start-error"><%= e.window_start %></p><% } %>
+      <% if (e.window_end) { %><p class="field-error" id="window_end-error"><%= e.window_end %></p><% } %>
+    </div>
+
+    <label class="choice">
+      <input type="radio" name="schedule_type" value="fixed" id="schedule-fixed" <%= v.schedule_type === "fixed" ? "checked" : "" %>>
+      Vast tijdstip
+    </label>
+    <div class="sub fixed-fields">
+      <label for="fixed_time">Om</label>
+      <input id="fixed_time" name="fixed_time" type="time" value="<%= v.fixed_time %>" <%~ invalid("fixed_time") %>>
+      <% if (e.fixed_time) { %><p class="field-error" id="fixed_time-error"><%= e.fixed_time %></p><% } %>
+    </div>
+    <% if (e.schedule_type) { %><p class="field-error"><%= e.schedule_type %></p><% } %>
+  </fieldset>

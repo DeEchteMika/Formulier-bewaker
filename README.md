@@ -142,12 +142,22 @@ Bezoeken van de tool zijn in de serverlogs van een site herkenbaar aan `PDK-Form
 
 ## Planning en gemiste tests
 
+Op de sitepagina staan drie knoppen:
+
+| Knop | Wat het doet |
+|---|---|
+| **Planning** | De vaste planning instellen: hoe vaak (werkdagen, dagelijks, alleen handmatig) en wanneer (vast tijdstip of willekeurig binnen een tijdvak). |
+| **Test inplannen** | Eén losse test op een dag en tijd die je kiest, los van de vaste planning. Werkt ook bij "alleen handmatig". Annuleren kan op de sitepagina. In de historie: *Ingepland*. |
+| **Nu testen** | Meteen testen. In de historie: *Handmatig*. |
+
+Onder de knoppen zie je de vaste planning, de volgende geplande test en een eventuele ingeplande losse test.
+
 De planner kijkt elke minuut welke sites aan de beurt zijn.
 
 - **Vast tijdstip:** de test draait op dat tijdstip.
 - **Tijdvak:** de tool kiest per dag een willekeurige minuut binnen het tijdvak (bijv. tussen 09:00 en 17:00).
 - **Werkdagen** = maandag t/m vrijdag; **dagelijks** = elke dag; **alleen handmatig** = geen planning.
-- Is er die dag al getest (ook handmatig), dan schuift de test door naar de volgende testdag.
+- Is er die dag al getest (ook handmatig), of staat er die dag een losse test ingepland, dan schuift de vaste test door naar de volgende testdag. Een losse test inplannen op een dag waarop al getest is, vraagt eerst om bevestiging.
 
 **Gemiste test:** de tool test alleen zolang de computer aanstaat en de tool draait. Stond de computer uit (of sliep hij) op het geplande moment, dan gebeurt dit:
 1. Bij de volgende start (of bij het ontwaken) ziet de planner dat de test gemist is.

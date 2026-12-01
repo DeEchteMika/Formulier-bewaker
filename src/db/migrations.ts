@@ -121,4 +121,9 @@ export const migrations: string[] = [
   `
   ALTER TABLE test_runs ADD COLUMN scheduled_for TEXT;
   `,
+
+  // 6: één losse, ingeplande test per site ("Test inplannen"), los van de vaste planning.
+  `
+  ALTER TABLE sites ADD COLUMN one_off_at TEXT;
+  `,
 ];

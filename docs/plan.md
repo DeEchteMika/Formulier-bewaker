@@ -18,6 +18,7 @@ Status: ⬜ open · 🔄 bezig · ✅ klaar
 | 6c | Tweede poging met reserve-adres bij een geweigerde inzending | ✅ gebouwd; staat uit tot er een eigen reserve-adres in `.env` staat |
 | 7 | Mailbox controleren (binnen 15 minuten); kolom "mail ontvangen" in de historie | ⬜ |
 | 8 | Planner: vast tijdstip of tijdvak, frequentie, max. 1 test per dag, gemiste tests inhalen | 🔄 gebouwd, wacht op test |
+| 8b | Knoppen "Planning" (vaste planning instellen) en "Test inplannen" (één losse test op een gekozen moment) | 🔄 gebouwd, wacht op test |
 | 9 | Meldingen via Slack en/of mail (binnen 30 minuten) | ⬜ |
 | 10 | Overzichtspagina (dashboard): zijbalk, samenvatting, per site laatste status + 30-dagenhistorie (staafje per dag) | ✅ |
 | 11 | Klantkant: testinzendingen filteren (CRM/mailbox) en spambeveiliging (afstemmen met begeleider) | ⬜ |

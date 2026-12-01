@@ -1,0 +1,22 @@
+<% layout("./layout") %>
+<p class="back"><a href="/sites/<%= it.site.id %>">← <%= it.site.domain %></a></p>
+<h1>Planning</h1>
+<p class="meta">Wanneer wordt <strong><%= it.site.domain %></strong> automatisch getest?</p>
+
+<% if (!it.site.enabled) { %>
+<div class="banner"><span>Deze site staat uit. De planning werkt pas als je hem weer inschakelt.</span></div>
+<% } %>
+
+<% if (Object.keys(it.errors).length > 0) { %>
+<p class="error-summary" role="alert">Niet opgeslagen. Controleer de velden met een melding.</p>
+<% } %>
+
+<form method="post" action="/sites/<%= it.site.id %>/planning" class="site-form" novalidate>
+<%~ include("./planning-fields", { values: it.values, errors: it.errors }) %>
+  <div class="form-actions">
+    <button type="submit" class="button primary">Planning opslaan</button>
+    <a href="/sites/<%= it.site.id %>" class="button">Annuleren</a>
+  </div>
+</form>
+
+<p class="aside-note">Eén keer testen op een bepaald moment, los van deze planning? Gebruik <a href="/sites/<%= it.site.id %>/inplannen">Test inplannen</a>.</p>

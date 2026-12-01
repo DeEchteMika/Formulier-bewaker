@@ -76,6 +76,7 @@
         <td class="<%= site.enabled ? '' : 'muted' %>">
           <%= site.planning %>
           <% if (site.nextRun) { %><div class="sub">Volgende: <%= site.nextRun %></div><% } %>
+          <% if (site.oneOff) { %><div class="sub">Ingepland: <%= site.oneOff %></div><% } %>
         </td>
       </tr>
       <% }) %>

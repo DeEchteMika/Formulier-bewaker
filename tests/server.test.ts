@@ -177,6 +177,69 @@ describe("webinterface", () => {
     expect(siteHistory.body).not.toContain('<th scope="col">Site</th>');
   });
 
+  it("de planningspagina wijzigt alleen de planning", async () => {
+    await post("/sites", { ...minimal, form_url: "/offerte/" });
+    const [site] = listSites(db);
+    expect((await app.inject(`/sites/${site!.id}/planning`)).body).toContain("Planning opslaan");
+
+    const bad = await post(`/sites/${site!.id}/planning`, { frequency: "daily", schedule_type: "fixed", fixed_time: "" });
+    expect(bad.statusCode).toBe(400);
+
+    const ok = await post(`/sites/${site!.id}/planning`, { frequency: "daily", schedule_type: "fixed", fixed_time: "08:30" });
+    expect(ok.statusCode).toBe(303);
+    expect(getSite(db, site!.id)).toMatchObject({
+      frequency: "daily",
+      schedule_type: "fixed",
+      fixed_time: "08:30",
+      form_url: "https://voorbeeld.nl/offerte/", // ongewijzigd
+      domain: "voorbeeld.nl",
+    });
+  });
+
+  it("plant een losse test in, weigert het verleden en kan annuleren", async () => {
+    await post("/sites", minimal);
+    const [site] = listSites(db);
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const date = tomorrow.toLocaleDateString("sv-SE");
+
+    const form = await app.inject(`/sites/${site!.id}/inplannen`);
+    expect(form.body).toContain(`value="${date}"`); // voorstel: morgen
+
+    const past = await post(`/sites/${site!.id}/inplannen`, { date: "2020-01-01", time: "10:00" });
+    expect(past.body).toContain("Kies een moment in de toekomst.");
+    const invalid = await post(`/sites/${site!.id}/inplannen`, { date: "2026-02-31", time: "10:00" });
+    expect(invalid.body).toContain("Vul een geldige datum en tijd in.");
+
+    const ok = await post(`/sites/${site!.id}/inplannen`, { date, time: "10:00" });
+    expect(ok.statusCode).toBe(303);
+    const at = new Date(getSite(db, site!.id)!.one_off_at!);
+    expect([at.toLocaleDateString("sv-SE"), at.getHours(), at.getMinutes()]).toEqual([date, 10, 0]);
+
+    const page = await app.inject(`/sites/${site!.id}`);
+    expect(page.body).toContain("Morgen 10:00");
+
+    await post(`/sites/${site!.id}/inplannen/annuleren`, {});
+    expect(getSite(db, site!.id)!.one_off_at).toBeNull();
+  });
+
+  it("vraagt bevestiging om in te plannen op een dag waarop al getest is", async () => {
+    await post("/sites", minimal);
+    const [site] = listSites(db);
+    await post(`/sites/${site!.id}/test`, {}); // test van vandaag
+    const later = new Date(Date.now() + 2 * 60 * 60_000);
+    const fields = { date: later.toLocaleDateString("sv-SE"), time: later.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }) };
+    if (later.toLocaleDateString("sv-SE") !== new Date().toLocaleDateString("sv-SE")) return; // test vlak voor middernacht: overslaan
+
+    const warn = await post(`/sites/${site!.id}/inplannen`, fields);
+    expect(warn.body).toContain("al getest");
+    expect(getSite(db, site!.id)!.one_off_at).toBeNull();
+
+    const confirmed = await post(`/sites/${site!.id}/inplannen`, { ...fields, confirm: "1" });
+    expect(confirmed.statusCode).toBe(303);
+    expect(getSite(db, site!.id)!.one_off_at).not.toBeNull();
+  });
+
   it("escapet HTML in invoer", async () => {
     const response = await post("/sites", { ...minimal, domain: "<script>alert(1)</script>" });
     expect(response.body).not.toContain("<script>alert(1)</script>");

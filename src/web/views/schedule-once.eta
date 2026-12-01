@@ -1,0 +1,36 @@
+<% layout("./layout") %>
+<p class="back"><a href="/sites/<%= it.site.id %>">← <%= it.site.domain %></a></p>
+<h1>Test inplannen</h1>
+<p class="meta">Eén losse test voor <strong><%= it.site.domain %></strong> op een moment dat jij kiest. De vaste planning blijft gewoon staan.</p>
+
+<% if (it.error) { %>
+<p class="error-summary" role="alert"><%= it.error %></p>
+<% } %>
+
+<form method="post" action="/sites/<%= it.site.id %>/inplannen" class="site-form" novalidate>
+  <div class="field">
+    <div class="inline-fields">
+      <div>
+        <label for="date">Datum</label>
+        <input id="date" name="date" type="date" value="<%= it.date %>" required>
+      </div>
+      <div>
+        <label for="time">Tijd</label>
+        <input id="time" name="time" type="time" value="<%= it.time %>" required>
+      </div>
+    </div>
+    <p class="hint">Staat de computer op dat moment uit, dan wordt de test bij de volgende start ingehaald.</p>
+  </div>
+
+  <% if (it.warning) { %>
+  <div class="callout warn" role="alert">
+    <p><%= it.warning %></p>
+  </div>
+  <input type="hidden" name="confirm" value="1">
+  <% } %>
+
+  <div class="form-actions">
+    <button type="submit" class="button primary"><%= it.warning ? "Ja, toch inplannen" : "Inplannen" %></button>
+    <a href="/sites/<%= it.site.id %>" class="button">Annuleren</a>
+  </div>
+</form>

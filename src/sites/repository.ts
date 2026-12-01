@@ -142,6 +142,16 @@ export function listScheduledSites(db: Db): Site[] {
   return db.prepare("SELECT * FROM sites WHERE enabled = 1 AND frequency != 'manual' ORDER BY id").all() as Site[];
 }
 
+/** Sites met een losse, ingeplande test (ongeacht de vaste planning). */
+export function listSitesWithOneOff(db: Db): Site[] {
+  return db.prepare("SELECT * FROM sites WHERE one_off_at IS NOT NULL ORDER BY one_off_at").all() as Site[];
+}
+
+/** Zet of wist de losse, ingeplande test van een site. */
+export function setOneOffAt(db: Db, id: number, at: Date | null): void {
+  db.prepare("UPDATE sites SET one_off_at = ? WHERE id = ?").run(at ? at.toISOString() : null, id);
+}
+
 /** Slaat het volgende testmoment op (null = geen planning). */
 export function setNextRunAt(db: Db, id: number, next: Date | null): void {
   db.prepare("UPDATE sites SET next_run_at = ? WHERE id = ?").run(next ? next.toISOString() : null, id);

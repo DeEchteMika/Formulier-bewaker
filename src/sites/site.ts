@@ -26,6 +26,7 @@ export interface Site {
   check_details: string | null; // JSON van CheckDetails
   check_screenshot: string | null;
   last_check_at: string | null;
+  one_off_at: string | null; // losse, ingeplande test ("Test inplannen")
 }
 
 export function checkDetailsOf(site: Pick<Site, "check_details">): CheckDetails | null {
