@@ -66,6 +66,7 @@ import { ROLE_LABELS } from "../forms/fields.ts";
 import { ALERT_TONE, type AlertWithDomain, type DeliveryStatus } from "../alerts/alert.ts";
 import { countUnread, getAlert, listAlerts, markAllRead, markRead } from "../alerts/repository.ts";
 import { formatClock, mailCheckSummary, type MailCheckStatus, mailDeadline } from "../mail/mail-checker.ts";
+import { VERSION } from "../version.ts";
 
 const viewsDir = fileURLToPath(new URL("./views", import.meta.url));
 const stylesheet = readFileSync(new URL("./public/style.css", import.meta.url), "utf8");
@@ -235,6 +236,7 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
       unread: countUnread(db),
       channels: alertChannels,
       refreshedAt: formatClock(new Date()),
+      version: VERSION,
       mail: mailCheckSummary(mailStatus(), listWaitingForMail(db).length),
     };
     return reply.code(status).type("text/html; charset=utf-8").send(eta.render(template, { sidebar, ...data }));

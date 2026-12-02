@@ -1,6 +1,7 @@
 // Eén gedeelde, onzichtbare Chromium-browser. Wordt pas gestart bij de eerste controle.
 
 import { type Browser, type BrowserContext, chromium } from "playwright";
+import { VERSION } from "../version.ts";
 
 let browserPromise: Promise<Browser> | null = null;
 
@@ -27,7 +28,7 @@ export function getBrowser(): Promise<Browser> {
 export async function newContext(browser: Browser): Promise<BrowserContext> {
   const userAgent =
     `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) ` +
-    `Chrome/${browser.version()} Safari/537.36 PDK-Formulier-bewaker/0.1`;
+    `Chrome/${browser.version()} Safari/537.36 PDK-Formulier-bewaker/${VERSION}`;
   return browser.newContext({ userAgent, locale: "nl-NL", viewport: { width: 1280, height: 900 } });
 }
 

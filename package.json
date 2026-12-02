@@ -1,6 +1,6 @@
 {
   "name": "formulier-bewaker",
-  "version": "0.1.0",
+  "version": "0.4.1",
   "private": true,
   "description": "Lokale tool die contactformulieren op klantsites test en controleert of de mail aankomt.",
   "type": "module",

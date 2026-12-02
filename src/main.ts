@@ -14,6 +14,7 @@ import { createTestRunner } from "./runs/test-runner.ts";
 import { createScheduler } from "./scheduler/scheduler.ts";
 import { listUncheckedSiteIds, resetInterruptedChecks } from "./sites/repository.ts";
 import { buildServer } from "./web/server.ts";
+import { VERSION } from "./version.ts";
 
 // Alleen bereikbaar vanaf deze computer, niet vanaf het netwerk. Daardoor is geen inlog nodig.
 const HOST = "127.0.0.1";
@@ -80,7 +81,7 @@ async function main(): Promise<void> {
   });
   await app.listen({ host: HOST, port: config.PORT });
 
-  console.log("Formulier-bewaker gestart.");
+  console.log(`Formulier-bewaker ${VERSION} gestart.`);
   console.log(`  Dashboard: http://localhost:${config.PORT}`);
   console.log(`  Database:  ${dbFile}`);
   console.log("Stoppen: Ctrl+C");
