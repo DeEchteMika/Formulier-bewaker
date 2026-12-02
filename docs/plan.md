@@ -16,10 +16,10 @@ Status: ⬜ open · 🔄 bezig · ✅ klaar
 | 6 | Formulier invullen en versturen met testgegevens en testcode (Gravity Forms + herkende andere formulieren), knop "Nu testen" (telt mee voor max. 1 per dag), historie op sitepagina, detailpagina per test en pagina "Historie" | ✅ |
 | 6b | Interface overzichtelijker: dashboard toont laatste test, sitepagina met één hoofdknop, details uitklapbaar, historie compacter | ✅ |
 | 6c | Tweede poging met reserve-adres bij een geweigerde inzending | ✅ gebouwd; staat uit tot er een eigen reserve-adres in `.env` staat |
-| 7 | Mailbox controleren (binnen 15 minuten); kolom "mail ontvangen" in de historie | 🔄 gebouwd (IMAP), getest met nagebootste mailbox; nog testen met een echte testmailbox |
+| 7 | Mailbox controleren (binnen 15 minuten); kolom "mail ontvangen" in de historie | 🔄 gebouwd (IMAP), getest met nagebootste mailbox; inloggen op forms@pdk.nl werkt, maar dat adres ontvangt geen mail → wacht op een echte testmailbox. Pagina toont nu wanneer de mailbox voor het laatst is gecontroleerd |
 | 8 | Planner: vast tijdstip of tijdvak, frequentie, max. 1 test per dag, gemiste tests inhalen | ✅ |
 | 8b | Knoppen "Planning" (vaste planning instellen) en "Test inplannen" (één losse test op een gekozen moment) | ✅ |
-| 9 | Meldingen in het dashboard (linkerbalk + pagina Meldingen) en via Slack en/of mail, met nieuwe pogingen bij storing | 🔄 gebouwd; Slack/mail nog echt testen zodra webhook of SMTP-gegevens er zijn |
+| 9 | Meldingen in het dashboard (linkerbalk + pagina Meldingen) en via Slack en/of mail, met nieuwe pogingen bij storing | ✅ mail getest (melding "Test mislukt" binnen een paar minuten ontvangen); Slack gebouwd maar niet ingesteld |
 | 10 | Overzichtspagina (dashboard): zijbalk, samenvatting, per site laatste status + 30-dagenhistorie (staafje per dag) | ✅ |
 | 11 | Klantkant: testinzendingen filteren (CRM/mailbox) en spambeveiliging (afstemmen met begeleider) | 🔄 filteren uitgezocht (`docs/geen-vervuiling.md`), wacht op begeleider; spambeveiliging open |
 | 12 | README afmaken en installatie testen op een andere computer | 🔄 README af; schone installatie (verse clone) getest op deze computer; nog testen op een echte andere computer |
@@ -32,7 +32,7 @@ Status: ⬜ open · 🔄 bezig · ✅ klaar
 - [x] Bij een nieuwe site zoekt de tool automatisch op `/contact/` en meldt hij duidelijk als hij daar niets vindt.
 - [x] Een afwijkende formulier-URL is per site in te stellen.
 - [x] Testtijdstip en frequentie zijn per site instelbaar, inclusief een willekeurig moment binnen een tijdvak.
-- [ ] Een mislukte test leidt binnen 30 minuten tot een melding met de site, het formulier en de oorzaak.
+- [x] Een mislukte test leidt binnen 30 minuten tot een melding met de site, het formulier en de oorzaak.
 - [x] Een overzichtspagina toont per site de laatste status en de historie van de afgelopen 30 dagen.
 - [x] Testinzendingen zijn altijd herkenbaar als test en bevatten geen echte persoonsgegevens.
 - [x] Inloggegevens en API-sleutels staan niet in de code.

@@ -15,6 +15,40 @@ const CLOCK_MARGIN_MS = 2 * 60_000;
 
 export interface MailChecker {
   tick(now?: Date): Promise<void>;
+  /** Uitkomst van de laatste controle (alleen in het geheugen; na een herstart binnen een minuut weer bekend). */
+  status(): MailCheckStatus;
+}
+
+export interface MailCheckStatus {
+  /** Wanneer de mailbox voor het laatst is gecontroleerd; null = nog niet sinds de start van de tool. */
+  lastCheckAt: Date | null;
+  /** Foutmelding van die controle; null = gelukt. */
+  error: string | null;
+}
+
+/** Uiterste tijdstip waarop de mail van een verstuurde test binnen moet zijn. */
+export function mailDeadline(run: { submitted_at: string | null; started_at: string }, timeoutMs = MAIL_TIMEOUT_MS): Date {
+  return new Date(new Date(run.submitted_at ?? run.started_at).getTime() + timeoutMs);
+}
+
+export function formatClock(date: Date): string {
+  return date.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+
+/**
+ * Korte stand van de mailcontrole voor de linkerbalk.
+ * status null = mailcontrole uit (geen testmailbox in .env); waiting = aantal tests dat op mail wacht.
+ */
+export function mailCheckSummary(
+  status: MailCheckStatus | null,
+  waiting: number,
+): { tone: "ok" | "bad" | "busy" | "off"; text: string; detail: string | null } {
+  if (!status) return { tone: "off", text: "Mailcontrole: uit", detail: null };
+  if (waiting === 0) return { tone: "off", text: "Mailcontrole: aan, niets om te controleren", detail: null };
+  if (!status.lastCheckAt) return { tone: "busy", text: "Mailbox: nog niet gecontroleerd", detail: "gebeurt elke minuut" };
+  const at = formatClock(status.lastCheckAt);
+  if (status.error) return { tone: "bad", text: `Mailbox: controle mislukt om ${at}`, detail: status.error };
+  return { tone: "ok", text: `Mailbox gecontroleerd om ${at}`, detail: null };
 }
 
 export interface MailCheckerOptions {
@@ -28,8 +62,10 @@ export function createMailChecker(db: Db, mailbox: Mailbox, options: MailChecker
   const { onFinished, timeoutMs = MAIL_TIMEOUT_MS, log = (m) => console.log(m) } = options;
   const minutes = Math.round(timeoutMs / 60_000);
   let busy = false;
+  let last: MailCheckStatus = { lastCheckAt: null, error: null };
 
   return {
+    status: () => last,
     async tick(now = new Date()) {
       if (busy) return; // vorige ronde nog bezig (trage mailserver)
       busy = true;
@@ -50,12 +86,13 @@ export function createMailChecker(db: Db, mailbox: Mailbox, options: MailChecker
           mailboxError = error instanceof Error ? error.message.split("\n")[0]! : String(error);
           log(`Testmailbox (${mailbox.label}) niet bereikbaar: ${mailboxError}`);
         }
+        last = { lastCheckAt: now, error: mailboxError };
 
         const stamp = `[${now.toLocaleTimeString("nl-NL")}]`;
         for (const run of waiting) {
           const submitted = new Date(run.submitted_at ?? run.started_at);
           const receivedAt = found.get(run.test_code);
-          const deadline = submitted.getTime() + timeoutMs;
+          const deadline = mailDeadline(run, timeoutMs).getTime();
 
           if (receivedAt) {
             const after = formatDuration(receivedAt.getTime() - submitted.getTime());

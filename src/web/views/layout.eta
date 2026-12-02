@@ -58,7 +58,11 @@
         <% } %>
       </section>
 
-      <p class="sidebar-foot">Draait lokaal op deze computer</p>
+      <div class="sidebar-foot">
+        <p class="side-status" title="<%= it.sidebar.mail.detail ?? '' %>"><span class="dot <%= it.sidebar.mail.tone %>" aria-hidden="true"></span><span><%= it.sidebar.mail.text %><% if (it.sidebar.mail.detail) { %><span class="side-status-detail"><%= it.sidebar.mail.detail %></span><% } %></span></p>
+        <p>Pagina ververst om <%= it.sidebar.refreshedAt %></p>
+        <p>Draait lokaal op deze computer</p>
+      </div>
     </aside>
     <main class="content">
 <%~ it.body %>

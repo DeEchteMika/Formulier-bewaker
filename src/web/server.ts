@@ -43,6 +43,7 @@ import {
   getTestRunWithDomain,
   latestRunPerSite,
   listTestRuns,
+  listWaitingForMail,
   runningTestRun,
   type RunWithDomain,
   testRunToday,
@@ -51,6 +52,7 @@ import {
   dayCells,
   daySummary,
   filledFieldsOf,
+  formatDuration,
   lastDays,
   mailLabel,
   runBadge,
@@ -63,6 +65,7 @@ import {
 import { ROLE_LABELS } from "../forms/fields.ts";
 import { ALERT_TONE, type AlertWithDomain, type DeliveryStatus } from "../alerts/alert.ts";
 import { countUnread, getAlert, listAlerts, markAllRead, markRead } from "../alerts/repository.ts";
+import { formatClock, mailCheckSummary, type MailCheckStatus, mailDeadline } from "../mail/mail-checker.ts";
 
 const viewsDir = fileURLToPath(new URL("./views", import.meta.url));
 const stylesheet = readFileSync(new URL("./public/style.css", import.meta.url), "utf8");
@@ -103,6 +106,8 @@ export interface ServerOptions {
   onSitesChanged?: () => void;
   /** Welke kanalen voor meldingen zijn ingesteld (voor de uitleg op de meldingenpagina). */
   alertChannels?: { slack: boolean; mail: boolean };
+  /** Stand van de mailcontrole; ontbreekt of geeft null = mailcontrole uit. */
+  mailStatus?: () => MailCheckStatus | null;
 }
 
 const DELIVERY_LABELS: Record<DeliveryStatus, string> = {
@@ -192,6 +197,22 @@ function runView(run: RunWithDomain) {
   };
 }
 
+/** Wat de testpagina toont zolang een test op de mail wacht. */
+export function waitingView(
+  run: { submitted_at: string | null; started_at: string },
+  status: MailCheckStatus | null,
+  now = new Date(),
+) {
+  const last = status?.lastCheckAt ?? null;
+  return {
+    deadline: formatClock(mailDeadline(run)),
+    mailCheckOff: status === null,
+    lastCheck: last ? formatClock(last) : null,
+    ago: last ? formatDuration(now.getTime() - last.getTime()) : null,
+    error: status?.error ?? null,
+  };
+}
+
 export async function buildServer(db: Db, options: ServerOptions = {}): Promise<FastifyInstance> {
   const {
     requestCheck = () => {},
@@ -200,6 +221,7 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
     screenshotDir,
     onSitesChanged = () => {},
     alertChannels = { slack: false, mail: false },
+    mailStatus = () => null,
   } = options;
   const app = Fastify({ logger: false });
   await app.register(formbody);
@@ -212,6 +234,8 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
       alerts: listAlerts(db, { limit: 6, days: 30 }).map(alertView),
       unread: countUnread(db),
       channels: alertChannels,
+      refreshedAt: formatClock(new Date()),
+      mail: mailCheckSummary(mailStatus(), listWaitingForMail(db).length),
     };
     return reply.code(status).type("text/html; charset=utf-8").send(eta.render(template, { sidebar, ...data }));
   }
@@ -375,6 +399,7 @@ export async function buildServer(db: Db, options: ServerOptions = {}): Promise<
       title: `Test ${run.test_code}`,
       nav: "history",
       run: runView(run),
+      waiting: run.status === "waiting_for_mail" ? waitingView(run, mailStatus()) : null,
       refresh: run.status === "running" ? 3 : run.status === "waiting_for_mail" ? 30 : null,
     });
   });

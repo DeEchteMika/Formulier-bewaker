@@ -76,6 +76,7 @@ async function main(): Promise<void> {
     screenshotDir,
     onSitesChanged: () => scheduler.tick(),
     alertChannels: notifier.channels,
+    mailStatus: () => mailChecker?.status() ?? null,
   });
   await app.listen({ host: HOST, port: config.PORT });
 

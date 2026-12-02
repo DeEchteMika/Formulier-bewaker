@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createNotifier } from "../src/alerts/notifier.ts";
 import { listAlerts } from "../src/alerts/repository.ts";
 import { type Db, openDatabase } from "../src/db/database.ts";
-import { createMailChecker } from "../src/mail/mail-checker.ts";
+import { createMailChecker, mailCheckSummary, mailDeadline } from "../src/mail/mail-checker.ts";
 import type { Mailbox } from "../src/mail/mailbox.ts";
 import { createTestRun, getTestRun } from "../src/runs/repository.ts";
 import { formatDuration, mailLabel, runBadge } from "../src/runs/run.ts";
@@ -139,6 +139,40 @@ describe("mailcontrole", () => {
     mailbox.messages.set(second.code, min(1));
     await checker.tick(min(2));
     expect(listAlerts(db).map((a) => a.kind)).toEqual(["recovered", "failed"]);
+  });
+});
+
+describe("stand van de mailcontrole", () => {
+  it("onthoudt de laatste controle, ook als die mislukt", async () => {
+    const checker = createMailChecker(db, mailbox, { log: () => {} });
+    expect(checker.status()).toEqual({ lastCheckAt: null, error: null });
+
+    waitingRun();
+    await checker.tick(min(1));
+    expect(checker.status()).toEqual({ lastCheckAt: min(1), error: null });
+
+    mailbox.down = true;
+    await checker.tick(min(2));
+    expect(checker.status()).toEqual({ lastCheckAt: min(2), error: "Connection refused" });
+  });
+
+  it("korte tekst voor de linkerbalk", () => {
+    expect(mailCheckSummary(null, 1)).toMatchObject({ tone: "off", text: "Mailcontrole: uit" });
+    expect(mailCheckSummary({ lastCheckAt: min(1), error: null }, 0).text).toBe("Mailcontrole: aan, niets om te controleren");
+    expect(mailCheckSummary({ lastCheckAt: null, error: null }, 1)).toMatchObject({ tone: "busy" });
+    expect(mailCheckSummary({ lastCheckAt: min(1, 5), error: null }, 1)).toMatchObject({
+      tone: "ok",
+      text: "Mailbox gecontroleerd om 10:01:05",
+    });
+    expect(mailCheckSummary({ lastCheckAt: min(1, 5), error: "Login failed" }, 1)).toMatchObject({
+      tone: "bad",
+      text: "Mailbox: controle mislukt om 10:01:05",
+      detail: "Login failed",
+    });
+  });
+
+  it("uiterste tijd = verstuurd + 15 minuten", () => {
+    expect(mailDeadline({ submitted_at: t0.toISOString(), started_at: t0.toISOString() })).toEqual(min(15));
   });
 });
 

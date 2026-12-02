@@ -9,6 +9,7 @@ import { createTestRun } from "../src/runs/repository.ts";
 import { createNotifier } from "../src/alerts/notifier.ts";
 import { countUnread, listAlerts } from "../src/alerts/repository.ts";
 import { buildServer } from "../src/web/server.ts";
+import { formatClock, type MailCheckStatus } from "../src/mail/mail-checker.ts";
 
 let db: Db;
 let app: FastifyInstance;
@@ -266,6 +267,38 @@ describe("webinterface", () => {
     expect(open.statusCode).toBe(303);
     expect(open.headers.location).toBe(`/tests/${run.id}`);
     expect(countUnread(db)).toBe(0);
+  });
+
+  it("toont of de mailcontrole nog kijkt: linkerbalk en wachtende test", async () => {
+    await post("/sites", minimal);
+    const [site] = listSites(db);
+    const run = createTestRun(db, site!.id, "manual", "https://voorbeeld.nl/contact/");
+    db.prepare("UPDATE test_runs SET status = 'waiting_for_mail', submitted_at = ? WHERE id = ?").run(
+      new Date().toISOString(),
+      run.id,
+    );
+
+    // Mailcontrole uit
+    let page = await app.inject(`/tests/${run.id}`);
+    expect(page.body).toContain("Mailcontrole: uit");
+    expect(page.body).toContain("Pagina ververst om");
+    expect(page.body).toContain("De mailcontrole staat uit");
+
+    // Mailcontrole aan, laatste controle mislukt
+    const checkedAt = new Date(Date.now() - 20_000);
+    let status: MailCheckStatus = { lastCheckAt: checkedAt, error: "Login failed" };
+    const withMail = await buildServer(db, { mailStatus: () => status });
+    page = await withMail.inject(`/tests/${run.id}`);
+    expect(page.body).toContain(`Mailbox: controle mislukt om ${formatClock(checkedAt)}`);
+    expect(page.body).toContain("Laatste controle mislukt");
+    expect(page.body).toContain("Login failed");
+
+    // Gelukt, nog niets gevonden
+    status = { lastCheckAt: checkedAt, error: null };
+    page = await withMail.inject(`/tests/${run.id}`);
+    expect(page.body).toContain(`Mailbox gecontroleerd om ${formatClock(checkedAt)}`);
+    expect(page.body).toMatch(/Mailbox laatst gecontroleerd om .* \(2\d s geleden\) · nog niets gevonden/);
+    expect(page.body).toContain("Uiterlijk tot");
   });
 
   it("escapet HTML in invoer", async () => {

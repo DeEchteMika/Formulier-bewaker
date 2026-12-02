@@ -95,7 +95,11 @@ h1, h2 { text-wrap: balance; }
 .sidenav a:hover { background: var(--side-hover); color: var(--side-text); }
 .sidenav a[aria-current="page"] { background: var(--side-active); color: var(--side-text); }
 .sidenav svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.sidebar-foot { margin: 0; padding: 0 0.5rem; font-size: 0.8rem; color: var(--side-muted); }
+.sidebar-foot { margin: 0; padding: 0 0.5rem; font-size: 0.8rem; color: var(--side-muted); display: flex; flex-direction: column; gap: 0.3rem; }
+.sidebar-foot p { margin: 0; }
+.side-status { display: flex; gap: 0.5rem; align-items: flex-start; color: var(--side-text); }
+.side-status .dot { width: 8px; height: 8px; margin-top: 0.3rem; }
+.side-status-detail { display: block; color: var(--side-muted); overflow-wrap: anywhere; }
 .sidenav .count {
   margin-left: auto; min-width: 1.4rem; padding: 0 0.4rem; border-radius: 999px;
   background: #e5484d; color: #fff; font-size: 0.75rem; font-weight: 700; text-align: center; line-height: 1.4rem;
@@ -298,6 +302,7 @@ table.sites td .sub.reason {
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1.5rem; margin: 0; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
+.facts dd .sub { display: block; }
 
 /* --- Uitklapblokken --- */
 .disclosure { border-top: 1px solid var(--border); padding: 0.6rem 0; }

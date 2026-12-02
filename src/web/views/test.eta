@@ -25,7 +25,17 @@
     <% } %>
     <dt>Mail ontvangen</dt>
     <dd>
-      <% if (r.status === "waiting_for_mail") { %>Wacht op de mail (de tool kijkt elke minuut, maximaal 15 minuten)
+      <% if (r.status === "waiting_for_mail") { const w = it.waiting; %>
+        Wacht op de mail. Uiterlijk tot <strong><%= w.deadline %></strong>; daarna telt de test als mislukt.
+        <% if (w.mailCheckOff) { %>
+        <span class="sub text-warn">De mailcontrole staat uit (geen testmailbox in .env). Deze test wordt pas gecontroleerd als die weer aan staat.</span>
+        <% } else if (!w.lastCheck) { %>
+        <span class="sub">Mailbox nog niet gecontroleerd sinds de tool is gestart. Dat gebeurt elke minuut.</span>
+        <% } else if (w.error) { %>
+        <span class="sub text-bad">Laatste controle mislukt om <%= w.lastCheck %> (<%= w.ago %> geleden): <%= w.error %>. De tool probeert het elke minuut opnieuw.</span>
+        <% } else { %>
+        <span class="sub">Mailbox laatst gecontroleerd om <%= w.lastCheck %> (<%= w.ago %> geleden) · nog niets gevonden</span>
+        <% } %>
       <% } else if (r.status === "submitted") { %><span class="muted">Nog niet gecontroleerd. Dat gebeurt zodra de testmailbox is ingesteld.</span>
       <% } else { %><%= r.mailLabel %><% } %>
     </dd>
