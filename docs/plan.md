@@ -17,8 +17,8 @@ Status: ⬜ open · 🔄 bezig · ✅ klaar
 | 6b | Interface overzichtelijker: dashboard toont laatste test, sitepagina met één hoofdknop, details uitklapbaar, historie compacter | ✅ |
 | 6c | Tweede poging met reserve-adres bij een geweigerde inzending | ✅ gebouwd; staat uit tot er een eigen reserve-adres in `.env` staat |
 | 7 | Mailbox controleren (binnen 15 minuten); kolom "mail ontvangen" in de historie | 🔄 gebouwd (IMAP), getest met nagebootste mailbox; nog testen met een echte testmailbox |
-| 8 | Planner: vast tijdstip of tijdvak, frequentie, max. 1 test per dag, gemiste tests inhalen | 🔄 gebouwd, wacht op test |
-| 8b | Knoppen "Planning" (vaste planning instellen) en "Test inplannen" (één losse test op een gekozen moment) | 🔄 gebouwd, wacht op test |
+| 8 | Planner: vast tijdstip of tijdvak, frequentie, max. 1 test per dag, gemiste tests inhalen | ✅ |
+| 8b | Knoppen "Planning" (vaste planning instellen) en "Test inplannen" (één losse test op een gekozen moment) | ✅ |
 | 9 | Meldingen in het dashboard (linkerbalk + pagina Meldingen) en via Slack en/of mail, met nieuwe pogingen bij storing | 🔄 gebouwd; Slack/mail nog echt testen zodra webhook of SMTP-gegevens er zijn |
 | 10 | Overzichtspagina (dashboard): zijbalk, samenvatting, per site laatste status + 30-dagenhistorie (staafje per dag) | ✅ |
 | 11 | Klantkant: testinzendingen filteren (CRM/mailbox) en spambeveiliging (afstemmen met begeleider) | 🔄 filteren uitgezocht (`docs/geen-vervuiling.md`), wacht op begeleider; spambeveiliging open |
@@ -31,7 +31,7 @@ Status: ⬜ open · 🔄 bezig · ✅ klaar
 - [x] Sites zijn toe te voegen, te wijzigen en uit te schakelen via een interface, zonder de code aan te passen.
 - [x] Bij een nieuwe site zoekt de tool automatisch op `/contact/` en meldt hij duidelijk als hij daar niets vindt.
 - [x] Een afwijkende formulier-URL is per site in te stellen.
-- [ ] Testtijdstip en frequentie zijn per site instelbaar, inclusief een willekeurig moment binnen een tijdvak.
+- [x] Testtijdstip en frequentie zijn per site instelbaar, inclusief een willekeurig moment binnen een tijdvak.
 - [ ] Een mislukte test leidt binnen 30 minuten tot een melding met de site, het formulier en de oorzaak.
 - [x] Een overzichtspagina toont per site de laatste status en de historie van de afgelopen 30 dagen.
 - [x] Testinzendingen zijn altijd herkenbaar als test en bevatten geen echte persoonsgegevens.
